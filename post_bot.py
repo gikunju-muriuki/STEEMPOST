@@ -35,6 +35,11 @@ MIN_RC_THRESHOLD = 70.0
 FOOTER_IMAGE_URL = "https://cdn.steemitimages.com/DQmeJV5dmDXBLXQHGxdfsDggpQNgBymH7wuuQSZ4pmyACVi/1000029381.png"
 HOMMAGE_URL = "https://chromewebstore.google.com/detail/empty-title/gepddagaajclednflogimfmpoejjkcnj"
 
+# Shout-out STEEM balance filter (> 20 STEEM and <= 60 STEEM) & reward page
+MIN_SHOUTOUT_STEEM = 15.0
+MAX_SHOUTOUT_STEEM = 30.0
+REWARD_PAGE_URL = "https://sreemit.pages.dev/"
+
 STEEM_NODES = [
     "https://api.moecki.online",
     "https://api.campingclub.me",
@@ -52,7 +57,7 @@ COIN_META = {
 }
 
 # =========================================================================
-# 2. TITLE & BODY POOLS (30+ PER COIN & 30+ BODY TEMPLATES)
+# 2. TITLE, BODY & SHOUT-OUT MESSAGE POOLS
 # =========================================================================
 TITLES_BY_COIN = {
     "btc": [
@@ -262,6 +267,39 @@ BODY_TEMPLATES = [
     "**{name} ({sym})** rounds out today's lead spot on **{formatted_date}** (*{timestamp_str}*) at **{price_str}** (**{change_str}**). Market tone shows {direction} on **{name}**, while **{runner_up_name}** trades at **{runner_up_price}** ({runner_up_change}). The chart for **{sym}** is below.",
 ]
 
+SHOUTOUT_MESSAGES = [
+    "Shout-out to @{author} on [{permlink}](https://steemit.com/@{author}/{permlink})! We see you holding **{steem_balance:.3f} STEEM**, so you can receive a STEEM reward similar or equal to your **{steem_balance:.3f} STEEM** balance.",
+    "Big props to @{author} for sharing [{permlink}](https://steemit.com/@{author}/{permlink})! With **{steem_balance:.3f} STEEM** in your wallet, you qualify to receive a STEEM reward equal or similar to **{steem_balance:.3f} STEEM**.",
+    "Calling out @{author} and their post [{permlink}](https://steemit.com/@{author}/{permlink})! Your current balance is **{steem_balance:.3f} STEEM**, and you will receive a STEEM reward similar or equal to that **{steem_balance:.3f} STEEM** amount.",
+    "A special shout-out goes to @{author} ([{permlink}](https://steemit.com/@{author}/{permlink})) who currently holds **{steem_balance:.3f} STEEM** — a STEEM reward equal or similar to **{steem_balance:.3f} STEEM** is lined up for you.",
+    "Cheers to @{author} for keeping the feed active with [{permlink}](https://steemit.com/@{author}/{permlink})! Because you hold **{steem_balance:.3f} STEEM**, you can receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
+    "Spotlight on @{author} ([{permlink}](https://steemit.com/@{author}/{permlink}))! Our tracker shows **{steem_balance:.3f} STEEM** on your account, matching a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
+    "High five to @{author} for [{permlink}](https://steemit.com/@{author}/{permlink})! You currently have **{steem_balance:.3f} STEEM**, so you are set to receive a STEEM reward equal or similar to **{steem_balance:.3f} STEEM**.",
+    "Shout-out to creator @{author} on [{permlink}](https://steemit.com/@{author}/{permlink})! With **{steem_balance:.3f} STEEM** recorded, you will receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
+    "Respect to @{author} for posting [{permlink}](https://steemit.com/@{author}/{permlink})! Since your balance sits at **{steem_balance:.3f} STEEM**, you can receive a STEEM reward equal or similar to **{steem_balance:.3f} STEEM**.",
+    "Giving a shout-out to @{author} ([{permlink}](https://steemit.com/@{author}/{permlink}))! You hold **{steem_balance:.3f} STEEM**, which pairs with a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
+    "Great work from @{author} on [{permlink}](https://steemit.com/@{author}/{permlink})! We tracked **{steem_balance:.3f} STEEM** for your account, and you will receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
+    "Shout-out to @{author} for their update [{permlink}](https://steemit.com/@{author}/{permlink})! Holding **{steem_balance:.3f} STEEM** puts you in line for a STEEM reward equal or similar to **{steem_balance:.3f} STEEM**.",
+    "Appreciation to @{author} ([{permlink}](https://steemit.com/@{author}/{permlink}))! Your wallet shows **{steem_balance:.3f} STEEM**, so you can receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
+    "Hats off to @{author} on [{permlink}](https://steemit.com/@{author}/{permlink})! With **{steem_balance:.3f} STEEM** on hand, you will receive a STEEM reward equal or similar to **{steem_balance:.3f} STEEM**.",
+    "Shout-out to @{author} ([{permlink}](https://steemit.com/@{author}/{permlink}))! Because you have **{steem_balance:.3f} STEEM**, a STEEM reward similar or equal to **{steem_balance:.3f} STEEM** is ready for you.",
+    "Nod to @{author} for sharing [{permlink}](https://steemit.com/@{author}/{permlink})! Your balance is **{steem_balance:.3f} STEEM**, and you can receive a STEEM reward equal or similar to **{steem_balance:.3f} STEEM**.",
+    "Big shout-out to @{author} on [{permlink}](https://steemit.com/@{author}/{permlink})! You hold **{steem_balance:.3f} STEEM**, so you will receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
+    "Kudos to @{author} ([{permlink}](https://steemit.com/@{author}/{permlink}))! With **{steem_balance:.3f} STEEM** tracked on your account, you qualify for a STEEM reward equal or similar to **{steem_balance:.3f} STEEM**.",
+    "Shout-out to @{author} for [{permlink}](https://steemit.com/@{author}/{permlink})! Seeing **{steem_balance:.3f} STEEM** in your balance means you can receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
+    "Salute to @{author} on [{permlink}](https://steemit.com/@{author}/{permlink})! Your **{steem_balance:.3f} STEEM** balance means you will receive a STEEM reward equal or similar to **{steem_balance:.3f} STEEM**.",
+    "Shout-out to @{author} ([{permlink}](https://steemit.com/@{author}/{permlink}))! Since you hold **{steem_balance:.3f} STEEM**, you can receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
+    "Cheers to creator @{author} for [{permlink}](https://steemit.com/@{author}/{permlink})! You have **{steem_balance:.3f} STEEM**, so a STEEM reward equal or similar to **{steem_balance:.3f} STEEM** awaits you.",
+    "Shout-out to @{author} on [{permlink}](https://steemit.com/@{author}/{permlink})! With **{steem_balance:.3f} STEEM** in balance, you will receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
+    "Props to @{author} ([{permlink}](https://steemit.com/@{author}/{permlink}))! Your **{steem_balance:.3f} STEEM** holdings qualify you to receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
+    "Shout-out to @{author} for posting [{permlink}](https://steemit.com/@{author}/{permlink})! Holding **{steem_balance:.3f} STEEM** means you can receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
+    "A big shout-out to @{author} on [{permlink}](https://steemit.com/@{author}/{permlink})! Because your balance is **{steem_balance:.3f} STEEM**, you will receive a STEEM reward equal or similar to **{steem_balance:.3f} STEEM**.",
+    "Shout-out to @{author} ([{permlink}](https://steemit.com/@{author}/{permlink}))! We monitored **{steem_balance:.3f} STEEM** for your account, so you can receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
+    "Way to go, @{author}, on [{permlink}](https://steemit.com/@{author}/{permlink})! With **{steem_balance:.3f} STEEM** recorded, you will receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
+    "Shout-out to @{author} for [{permlink}](https://steemit.com/@{author}/{permlink})! Your **{steem_balance:.3f} STEEM** balance means you can receive a STEEM reward equal or similar to **{steem_balance:.3f} STEEM**.",
+    "Shout-out to @{author} on [{permlink}](https://steemit.com/@{author}/{permlink})! Holding **{steem_balance:.3f} STEEM** means you will receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
+]
+
 # =========================================================================
 # 3. CHART & CDN UPLOAD HELPERS
 # =========================================================================
@@ -399,7 +437,7 @@ def upload_image_to_cdn(image_path):
     return None
 
 # =========================================================================
-# 4. MARKET DATA & NEWS HEADLINES FETCHERS
+# 4. MARKET DATA, NEWS HEADLINES & CREATOR SHOUT-OUT HELPERS
 # =========================================================================
 def build_synthetic_ohlc(spot_price):
     base_ms = int(time.time() * 1000) - 86400 * 1000
@@ -512,6 +550,18 @@ def fetch_news_headlines(top_coin_key):
     return combined[:2]
 
 
+def get_liquid_steem_balance(author, blockchain_instance):
+    try:
+        acc = Account(author, blockchain_instance=blockchain_instance)
+        balances = acc.balances
+        steem_bal = balances.get("STEEM")
+        if steem_bal is not None:
+            return float(steem_bal)
+    except Exception as err:
+        print(f"Warning checking STEEM balance for @{author}: {err}")
+    return None
+
+
 def scan_latest_crypto_post(blockchain_instance):
     try:
         discussions = Discussions_by_created({"limit": 50, "tag": ""}, blockchain_instance=blockchain_instance)
@@ -521,10 +571,29 @@ def scan_latest_crypto_post(blockchain_instance):
             permlink = post.get("permlink")
             tags = [t.lower() for t in post.get("tags", [])]
             if author and permlink and author != MY_ACCOUNT and kw_set.intersection(tags):
-                return {"author": author, "permlink": permlink}
+                steem_balance = get_liquid_steem_balance(author, blockchain_instance)
+                if steem_balance is not None and MIN_SHOUTOUT_STEEM < steem_balance <= MAX_SHOUTOUT_STEEM:
+                    return {
+                        "author": author,
+                        "permlink": permlink,
+                        "steem_balance": steem_balance,
+                    }
     except Exception as err:
         print(f"Warning during community post scan: {err}")
     return None
+
+
+def build_shoutout_block(shoutout_post):
+    if not shoutout_post:
+        return ""
+    msg = random.choice(SHOUTOUT_MESSAGES).format(
+        author=shoutout_post["author"],
+        permlink=shoutout_post["permlink"],
+        steem_balance=shoutout_post["steem_balance"],
+        reward_url=REWARD_PAGE_URL,
+    )
+    reward_button = f"[Claim / View Reward on Sreemit]({REWARD_PAGE_URL})"
+    return f"{msg}\n\n{reward_button}"
 
 # =========================================================================
 # 5. DYNAMIC TITLE & BODY BUILDER (STRICTLY ALIGNED TO TOP COIN)
@@ -623,11 +692,7 @@ try:
 
     headlines = fetch_news_headlines(top_coin_key)
     shoutout_post = scan_latest_crypto_post(stm)
-    shoutout_line = ""
-    if shoutout_post:
-        s_author = shoutout_post["author"]
-        s_permlink = shoutout_post["permlink"]
-        shoutout_line = f"A big shout-out to @{s_author} for keeping up with the crypto space today! Check out their latest update here: **[{s_permlink}](https://steemit.com/@{s_author}/{s_permlink})**"
+    shoutout_block = build_shoutout_block(shoutout_post)
 
     post_title, article_body = build_coin_title_and_article(
         top_coin_key, snapshot, headlines, formatted_date, timestamp_str
@@ -649,8 +714,8 @@ try:
         f"*Layout provided by [Steemit Enhancer hommage]({HOMMAGE_URL}) by ayogom*",
         article_body,
     ]
-    if shoutout_line:
-        body_sections.append(shoutout_line)
+    if shoutout_block:
+        body_sections.append(shoutout_block)
 
     footer_block = (
         f'<div class="footer">\n'
