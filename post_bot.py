@@ -36,8 +36,8 @@ FOOTER_IMAGE_URL = "https://cdn.steemitimages.com/DQmeJV5dmDXBLXQHGxdfsDggpQNgBy
 HOMMAGE_URL = "https://chromewebstore.google.com/detail/empty-title/gepddagaajclednflogimfmpoejjkcnj"
 
 # Shout-out STEEM balance filter (> 20 STEEM and <= 60 STEEM) & reward page
-MIN_SHOUTOUT_STEEM = 15.0
-MAX_SHOUTOUT_STEEM = 30.0
+MIN_SHOUTOUT_STEEM = 25.0
+MAX_SHOUTOUT_STEEM = 3000.0
 REWARD_PAGE_URL = "https://sreemit.pages.dev/"
 
 STEEM_NODES = [
