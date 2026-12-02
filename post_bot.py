@@ -19,7 +19,7 @@ from beem.discussions import Discussions_by_created
 # GITHUB ACTIONS RUNTIME DELAY BUFFER
 # =========================================================================
 random_delay_seconds = random.randint(0, 150)
-print(f"[DELAY] Sleeping {random_delay_seconds / 60:.1f} minutes before running...")
+print(f"[DELAY] Sleeping {random_delay_seconds / 60:.1f} minutes ({random_delay_seconds}s) before running...")
 time.sleep(random_delay_seconds)
 
 # =========================================================================
@@ -27,7 +27,7 @@ time.sleep(random_delay_seconds)
 # =========================================================================
 MY_ACCOUNT = "blog.god"
 TARGET_COMMUNITIES = [
-    "hive-166405",
+    "hive-185836",
 ]
 CUSTOM_TAGS = ["crypto", "steemexclusive", "club100", "marketupdate"]
 CRYPTO_KEYWORDS = ["crypto", "hodl", "usdt", "cryptocurrency", "bitcoin", "btc", "blockchain", "solana", "ethereum"]
@@ -35,9 +35,9 @@ MIN_RC_THRESHOLD = 70.0
 FOOTER_IMAGE_URL = "https://cdn.steemitimages.com/DQmeJV5dmDXBLXQHGxdfsDggpQNgBymH7wuuQSZ4pmyACVi/1000029381.png"
 HOMMAGE_URL = "https://chromewebstore.google.com/detail/empty-title/gepddagaajclednflogimfmpoejjkcnj"
 
-# Shout-out STEEM balance filter (> 25 STEEM and <= 3000 STEEM) & reward page
-MIN_SHOUTOUT_STEEM = 25.0
-MAX_SHOUTOUT_STEEM = 3000.0
+# Shout-out STEEM balance filter (> MIN_SHOUTOUT_STEEM and <= MAX_SHOUTOUT_STEEM) & reward page
+MIN_SHOUTOUT_STEEM = 0.0
+MAX_SHOUTOUT_STEEM = 100.0
 REWARD_PAGE_URL = "https://sreemit.pages.dev/"
 
 STEEM_NODES = [
@@ -276,14 +276,14 @@ SHOUTOUT_MESSAGES = [
     "Spotlight on @{author} ([{permlink}](https://steemit.com/@{author}/{permlink}))! Our tracker shows **{steem_balance:.3f} STEEM** on your account, matching a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
     "High five to @{author} for [{permlink}](https://steemit.com/@{author}/{permlink})! You currently have **{steem_balance:.3f} STEEM**, so you are set to receive a STEEM reward equal or similar to **{steem_balance:.3f} STEEM**.",
     "Shout-out to creator @{author} on [{permlink}](https://steemit.com/@{author}/{permlink})! With **{steem_balance:.3f} STEEM** recorded, you will receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
-    "Respect to @{author} for posting [{permlink}](https://steemit.com/@{author}/{permlink})! Since your balance sits at **{steem_balance:.3f} STEEM**, you can receive a STEEM reward equal or similar to **{steem_balance:.3f} STEEM**.",
+    "Respect to @{author} for posting [{permlink}](https://steemit.com/@{author}/{permlink})! Since your balance sits at **{steem_balance:.3f} STEEM**, you can receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
     "Giving a shout-out to @{author} ([{permlink}](https://steemit.com/@{author}/{permlink}))! You hold **{steem_balance:.3f} STEEM**, which pairs with a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
     "Great work from @{author} on [{permlink}](https://steemit.com/@{author}/{permlink})! We tracked **{steem_balance:.3f} STEEM** for your account, and you will receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
     "Shout-out to @{author} for their update [{permlink}](https://steemit.com/@{author}/{permlink})! Holding **{steem_balance:.3f} STEEM** puts you in line for a STEEM reward equal or similar to **{steem_balance:.3f} STEEM**.",
     "Appreciation to @{author} ([{permlink}](https://steemit.com/@{author}/{permlink}))! Your wallet shows **{steem_balance:.3f} STEEM**, so you can receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
     "Hats off to @{author} on [{permlink}](https://steemit.com/@{author}/{permlink})! With **{steem_balance:.3f} STEEM** on hand, you will receive a STEEM reward equal or similar to **{steem_balance:.3f} STEEM**.",
     "Shout-out to @{author} ([{permlink}](https://steemit.com/@{author}/{permlink}))! Because you have **{steem_balance:.3f} STEEM**, a STEEM reward similar or equal to **{steem_balance:.3f} STEEM** is ready for you.",
-    "Nod to @{author} for sharing [{permlink}](https://steemit.com/@{author}/{permlink})! Your balance is **{steem_balance:.3f} STEEM**, and you can receive a STEEM reward equal or similar to **{steem_balance:.3f} STEEM**.",
+    "Nod to @{author} for sharing [{permlink}](https://steemit.com/@{author}/{permlink})! Your balance is **{steem_balance:.3f} STEEM**, and you can receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
     "Big shout-out to @{author} on [{permlink}](https://steemit.com/@{author}/{permlink})! You hold **{steem_balance:.3f} STEEM**, so you will receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
     "Kudos to @{author} ([{permlink}](https://steemit.com/@{author}/{permlink}))! With **{steem_balance:.3f} STEEM** tracked on your account, you qualify for a STEEM reward equal or similar to **{steem_balance:.3f} STEEM**.",
     "Shout-out to @{author} for [{permlink}](https://steemit.com/@{author}/{permlink})! Seeing **{steem_balance:.3f} STEEM** in your balance means you can receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
@@ -293,10 +293,10 @@ SHOUTOUT_MESSAGES = [
     "Shout-out to @{author} on [{permlink}](https://steemit.com/@{author}/{permlink})! With **{steem_balance:.3f} STEEM** in balance, you will receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
     "Props to @{author} ([{permlink}](https://steemit.com/@{author}/{permlink}))! Your **{steem_balance:.3f} STEEM** holdings qualify you to receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
     "Shout-out to @{author} for posting [{permlink}](https://steemit.com/@{author}/{permlink})! Holding **{steem_balance:.3f} STEEM** means you can receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
-    "A big shout-out to @{author} on [{permlink}](https://steemit.com/@{author}/{permlink})! Because your balance is **{steem_balance:.3f} STEEM**, you will receive a STEEM reward equal or similar to **{steem_balance:.3f} STEEM**.",
+    "A big shout-out to @{author} on [{permlink}](https://steemit.com/@{author}/{permlink})! Because your balance is **{steem_balance:.3f} STEEM**, you will receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
     "Shout-out to @{author} ([{permlink}](https://steemit.com/@{author}/{permlink}))! We monitored **{steem_balance:.3f} STEEM** for your account, so you can receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
     "Way to go, @{author}, on [{permlink}](https://steemit.com/@{author}/{permlink})! With **{steem_balance:.3f} STEEM** recorded, you will receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
-    "Shout-out to @{author} for [{permlink}](https://steemit.com/@{author}/{permlink})! Your **{steem_balance:.3f} STEEM** balance means you can receive a STEEM reward equal or similar to **{steem_balance:.3f} STEEM**.",
+    "Shout-out to @{author} for [{permlink}](https://steemit.com/@{author}/{permlink})! Your **{steem_balance:.3f} STEEM** balance means you can receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
     "Shout-out to @{author} on [{permlink}](https://steemit.com/@{author}/{permlink})! Holding **{steem_balance:.3f} STEEM** means you will receive a STEEM reward similar or equal to **{steem_balance:.3f} STEEM**.",
 ]
 
@@ -304,7 +304,7 @@ SHOUTOUT_MESSAGES = [
 # 3. CHART & CDN UPLOAD HELPERS
 # =========================================================================
 def generate_candlestick_chart(coin_key, coin_name, ohlc_data_list):
-    print(f"Rendering candlestick chart for {coin_name} ({coin_key.upper()})...")
+    print(f"[CHART] Rendering candlestick chart for {coin_name} ({coin_key.upper()}) with {len(ohlc_data_list)} candles...")
     df = pd.DataFrame(ohlc_data_list, columns=["timestamp", "Open", "High", "Low", "Close"])
     df["Date"] = pd.to_datetime(df["timestamp"], unit="ms")
     df.set_index("Date", inplace=True)
@@ -347,10 +347,12 @@ def generate_candlestick_chart(coin_key, coin_name, ohlc_data_list):
     output_filename = f"crypto_candlestick_{coin_key}.jpg"
     fig.savefig(output_filename, dpi=150, bbox_inches="tight", facecolor="#ffffff")
     plt.close(fig)
+    print(f"[CHART] Saved chart to {output_filename}")
     return output_filename
 
 
 def upload_image_to_cdn(image_path):
+    print(f"[CDN] Starting image upload for {image_path}...")
     with open(image_path, "rb") as f:
         file_data = f.read()
 
@@ -378,10 +380,11 @@ def upload_image_to_cdn(image_path):
             res_json = json.loads(response.read().decode())
             if res_json.get("success") and res_json.get("data", {}).get("link"):
                 url = res_json["data"]["link"]
-                print(f"✅ Imgur Upload Success: {url}")
+                print(f"[CDN] Imgur Upload Success: {url}")
                 return url
+            print(f"[CDN] Imgur unexpected response: {res_json}")
     except Exception as err:
-        print(f"⚠️ Imgur upload failed: {err}")
+        print(f"[CDN] Imgur upload failed: {err}")
 
     # Tier 2: Catbox.moe
     try:
@@ -404,10 +407,11 @@ def upload_image_to_cdn(image_path):
         with urllib.request.urlopen(req, timeout=20) as response:
             url = response.read().decode("utf-8").strip()
             if url.startswith("http"):
-                print(f"✅ Catbox Upload Success: {url}")
+                print(f"[CDN] Catbox Upload Success: {url}")
                 return url
+            print(f"[CDN] Catbox unexpected response: {url}")
     except Exception as err:
-        print(f"⚠️ Catbox upload failed: {err}")
+        print(f"[CDN] Catbox upload failed: {err}")
 
     # Tier 3: TmpFiles
     try:
@@ -429,10 +433,11 @@ def upload_image_to_cdn(image_path):
             raw_url = parsed.get("data", {}).get("url", "")
             if raw_url:
                 direct_url = raw_url.replace("tmpfiles.org/", "tmpfiles.org/dl/")
-                print(f"✅ TmpFiles Upload Success: {direct_url}")
+                print(f"[CDN] TmpFiles Upload Success: {direct_url}")
                 return direct_url
+            print(f"[CDN] TmpFiles unexpected response: {parsed}")
     except Exception as err:
-        print(f"🚨 All CDN uploads failed: {err}")
+        print(f"[CDN] All CDN uploads failed: {err}")
 
     return None
 
@@ -453,6 +458,7 @@ def build_synthetic_ohlc(spot_price):
 
 
 def fetch_market_snapshot():
+    print("[MARKET] Fetching market snapshot...")
     snapshot = {
         k: {"name": v["name"], "price": 0.0, "change": 0.0, "ohlc": []}
         for k, v in COIN_META.items()
@@ -478,10 +484,11 @@ def fetch_market_snapshot():
                 snapshot[key]["ohlc"] = json.loads(o_resp.read().decode())
 
         if all(c["price"] > 0 and len(c["ohlc"]) > 0 for c in snapshot.values()):
-            print("✅ Market data loaded from CoinGecko.")
+            print("[MARKET] Market data loaded from CoinGecko.")
             return snapshot
+        print("[MARKET] CoinGecko returned incomplete price or OHLC data.")
     except Exception as err:
-        print(f"⚠️ CoinGecko fetch issue ({err}), falling back to CoinPaprika...")
+        print(f"[MARKET] CoinGecko fetch issue ({err}), falling back to CoinPaprika...")
 
     # Source 2: CoinPaprika
     try:
@@ -506,15 +513,17 @@ def fetch_market_snapshot():
                     snapshot[key]["ohlc"] = build_synthetic_ohlc(snapshot[key]["price"])
 
         if all(c["price"] > 0 for c in snapshot.values()):
-            print("✅ Market data loaded from CoinPaprika.")
+            print("[MARKET] Market data loaded from CoinPaprika.")
             return snapshot
+        print("[MARKET] CoinPaprika returned incomplete data.")
     except Exception as err:
-        print(f"🚨 CoinPaprika fetch failed: {err}")
+        print(f"[MARKET] CoinPaprika fetch failed: {err}")
 
     return None
 
 
 def fetch_news_headlines(top_coin_key):
+    print(f"[NEWS] Fetching headlines for top coin '{top_coin_key.upper()}'...")
     feeds = [
         ("CoinDesk", "https://www.coindesk.com/arc/outboundfeeds/rss/"),
         ("Yahoo Finance", "https://finance.yahoo.com/news/rssindex"),
@@ -531,8 +540,11 @@ def fetch_news_headlines(top_coin_key):
             with urllib.request.urlopen(req, timeout=10) as resp:
                 payload = json.loads(resp.read().decode())
             if payload.get("status") != "ok":
+                print(f"[NEWS] {source_name} RSS status not ok: {payload.get('status')}")
                 continue
-            for entry in payload.get("items", [])[:6]:
+            entries = payload.get("items", [])[:6]
+            print(f"[NEWS] {source_name} returned {len(entries)} items.")
+            for entry in entries:
                 title = str(entry.get("title") or "").strip()
                 link = str(entry.get("link") or "").strip()
                 if not title:
@@ -543,48 +555,131 @@ def fetch_news_headlines(top_coin_key):
                     matched.append(item_obj)
                 else:
                     general.append(item_obj)
-        except Exception:
+        except Exception as err:
+            print(f"[NEWS] Failed fetching {source_name}: {err}")
             continue
 
     combined = matched + general
+    print(f"[NEWS] Selected {min(2, len(combined))} headlines ({len(matched)} matched, {len(general)} general).")
     return combined[:2]
+
+
+def _extract_post_tags(post):
+    raw_tags = post.get("tags")
+    if isinstance(raw_tags, list):
+        return [str(t).strip().lower() for t in raw_tags if t]
+    if isinstance(raw_tags, str):
+        raw_tags = raw_tags.strip()
+        if not raw_tags:
+            return []
+        if raw_tags.startswith("["):
+            try:
+                parsed = json.loads(raw_tags)
+                if isinstance(parsed, list):
+                    return [str(t).strip().lower() for t in parsed if t]
+            except Exception:
+                pass
+        return [part.strip().lower() for part in raw_tags.split(",") if part.strip()]
+
+    # Fallback to json_metadata if tags field is missing/empty
+    meta = post.get("json_metadata")
+    if isinstance(meta, str) and meta.strip():
+        try:
+            meta_obj = json.loads(meta)
+            if isinstance(meta_obj, dict) and isinstance(meta_obj.get("tags"), list):
+                return [str(t).strip().lower() for t in meta_obj["tags"] if t]
+        except Exception:
+            pass
+    return []
 
 
 def get_liquid_steem_balance(author, blockchain_instance):
     try:
         acc = Account(author, blockchain_instance=blockchain_instance)
-        balances = acc.balances
-        steem_bal = balances.get("STEEM")
-        if steem_bal is not None:
-            return float(steem_bal)
+
+        # Primary check: acc.balances
+        try:
+            balances = acc.balances
+            if isinstance(balances, dict) and "STEEM" in balances:
+                val = balances["STEEM"]
+                if hasattr(val, "amount"):
+                    return float(val.amount)
+                return float(str(val).split()[0])
+        except Exception as bal_err:
+            print(f"[SHOUTOUT] acc.balances read issue for @{author}: {bal_err}")
+
+        # Secondary check: raw account 'balance' field
+        raw_bal = acc.get("balance")
+        if raw_bal is not None:
+            if hasattr(raw_bal, "amount"):
+                return float(raw_bal.amount)
+            return float(str(raw_bal).split()[0])
+
+        print(f"[SHOUTOUT] No STEEM balance found on account @{author}.")
     except Exception as err:
-        print(f"Warning checking STEEM balance for @{author}: {err}")
+        print(f"[SHOUTOUT] Error checking STEEM balance for @{author}: {err}")
     return None
 
 
 def scan_latest_crypto_post(blockchain_instance):
+    print(f"[SHOUTOUT] Scanning latest posts (filter: > {MIN_SHOUTOUT_STEEM} and <= {MAX_SHOUTOUT_STEEM} STEEM)...")
+    kw_set = {k.lower() for k in CRYPTO_KEYWORDS}
+    scanned_count = 0
+    crypto_matches = 0
+
     try:
-        discussions = Discussions_by_created({"limit": 50, "tag": ""}, blockchain_instance=blockchain_instance)
-        kw_set = {k.lower() for k in CRYPTO_KEYWORDS}
+        discussions = Discussions_by_created({"limit": 100, "tag": ""}, blockchain_instance=blockchain_instance)
         for post in discussions:
-            author = post.get("author")
-            permlink = post.get("permlink")
-            tags = [t.lower() for t in post.get("tags", [])]
-            if author and permlink and author != MY_ACCOUNT and kw_set.intersection(tags):
-                steem_balance = get_liquid_steem_balance(author, blockchain_instance)
-                if steem_balance is not None and MIN_SHOUTOUT_STEEM < steem_balance <= MAX_SHOUTOUT_STEEM:
-                    return {
-                        "author": author,
-                        "permlink": permlink,
-                        "steem_balance": steem_balance,
-                    }
+            scanned_count += 1
+            author = str(post.get("author") or "").strip()
+            permlink = str(post.get("permlink") or "").strip()
+            tags = _extract_post_tags(post)
+
+            if not author or not permlink:
+                print(f"[SHOUTOUT] Skip #{scanned_count}: missing author or permlink.")
+                continue
+            if author == MY_ACCOUNT:
+                print(f"[SHOUTOUT] Skip #{scanned_count} (@{author}/{permlink}): own account.")
+                continue
+
+            matched_kws = sorted(kw_set.intersection(tags))
+            if not matched_kws:
+                continue
+
+            crypto_matches += 1
+            print(f"[SHOUTOUT] Candidate #{crypto_matches}: @{author}/{permlink} matched tags={matched_kws}")
+
+            steem_balance = get_liquid_steem_balance(author, blockchain_instance)
+            if steem_balance is None:
+                print(f"[SHOUTOUT] Skip @{author}/{permlink}: could not retrieve liquid STEEM balance.")
+                continue
+
+            in_range = (steem_balance > MIN_SHOUTOUT_STEEM) and (steem_balance <= MAX_SHOUTOUT_STEEM)
+            print(
+                f"[SHOUTOUT] @{author} balance={steem_balance:.3f} STEEM "
+                f"(range ({MIN_SHOUTOUT_STEEM}, {MAX_SHOUTOUT_STEEM}] -> {in_range})"
+            )
+
+            if in_range:
+                print(f"[SHOUTOUT] Selected shout-out target: @{author}/{permlink} ({steem_balance:.3f} STEEM)")
+                return {
+                    "author": author,
+                    "permlink": permlink,
+                    "steem_balance": steem_balance,
+                }
+
+        print(
+            f"[SHOUTOUT] Scan finished: {scanned_count} posts checked, "
+            f"{crypto_matches} crypto-tagged candidates, no eligible shout-out found."
+        )
     except Exception as err:
-        print(f"Warning during community post scan: {err}")
+        print(f"[SHOUTOUT] Error during post scan: {err}")
     return None
 
 
 def build_shoutout_block(shoutout_post):
     if not shoutout_post:
+        print("[SHOUTOUT] No shoutout_post provided; omitting shout-out block.")
         return ""
     msg = random.choice(SHOUTOUT_MESSAGES).format(
         author=shoutout_post["author"],
@@ -593,6 +688,7 @@ def build_shoutout_block(shoutout_post):
         reward_url=REWARD_PAGE_URL,
     )
     reward_button = f"[Claim / View Reward on Sreemit]({REWARD_PAGE_URL})"
+    print(f"[SHOUTOUT] Built shout-out block for @{shoutout_post['author']}.")
     return f"{msg}\n\n{reward_button}"
 
 # =========================================================================
@@ -652,35 +748,43 @@ def build_coin_title_and_article(top_key, snapshot, headlines, formatted_date, t
 # =========================================================================
 # 6. MAIN EXECUTION
 # =========================================================================
+print("[BOOT] Starting Steem market update bot...")
 MY_PRIVATE_POSTING_KEY = os.getenv("STEEM_POSTING_KEY")
 if not MY_PRIVATE_POSTING_KEY:
-    print("Error: STEEM_POSTING_KEY secret is missing!")
+    print("[BOOT] Error: STEEM_POSTING_KEY secret is missing!")
     exit(1)
 
 try:
+    print(f"[STEEM] Connecting to {len(STEEM_NODES)} RPC nodes for @{MY_ACCOUNT}...")
     stm = Steem(node=STEEM_NODES, keys=[MY_PRIVATE_POSTING_KEY])
+    print(f"[STEEM] Active node: {stm.rpc.url}")
+
     account_info = Account(MY_ACCOUNT, blockchain_instance=stm)
     rc_manabar = account_info.get_rc_manabar()
     current_rc = (rc_manabar["current_mana"] / rc_manabar["max_mana"]) * 100
-    print(f"@{MY_ACCOUNT} Resource Credits: {current_rc:.2f}%")
+    print(f"[STEEM] @{MY_ACCOUNT} Resource Credits: {current_rc:.2f}% (min required: {MIN_RC_THRESHOLD:.2f}%)")
 
     if current_rc < MIN_RC_THRESHOLD:
-        print(f"⚠️ Safety Halt: RC ({current_rc:.2f}%) below {MIN_RC_THRESHOLD}%.")
+        print(f"[HALT] Safety Halt: RC ({current_rc:.2f}%) below {MIN_RC_THRESHOLD}%.")
         exit(0)
 
     snapshot = fetch_market_snapshot()
     if not snapshot:
-        print("Halting: Unable to fetch live market snapshot.")
+        print("[HALT] Halting: Unable to fetch live market snapshot.")
         exit(0)
 
     top_coin_key = max(snapshot.keys(), key=lambda k: snapshot[k]["change"])
     top_coin = snapshot[top_coin_key]
     top_tag = top_coin_key.lower()
+    print(
+        f"[MARKET] Top mover selected: {top_coin['name']} ({top_coin_key.upper()}) "
+        f"at {format_price(top_coin['price'])} ({top_coin['change']:+.2f}%)"
+    )
 
     chart_file = generate_candlestick_chart(top_coin_key, top_coin["name"], top_coin["ohlc"])
     image_url = upload_image_to_cdn(chart_file)
     if not image_url:
-        print("🚨 Critical: Image upload failed. Aborting post.")
+        print("[CRITICAL] Image upload failed. Aborting post.")
         exit(1)
 
     now_eat = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=3)
@@ -716,6 +820,8 @@ try:
     ]
     if shoutout_block:
         body_sections.append(shoutout_block)
+    else:
+        print("[POST] Shout-out section not included in post body.")
 
     footer_block = (
         f'<div class="footer">\n'
@@ -748,7 +854,7 @@ try:
         if clean_t and clean_t not in final_tags:
             final_tags.append(clean_t)
 
-    print(f"Publishing '{post_title}' to {target_community} with tags {final_tags}...")
+    print(f"[PUBLISH] Publishing '{post_title}' (permlink={post_permlink}) to {target_community} with tags {final_tags}...")
     stm.post(
         title=post_title,
         body=post_body,
@@ -758,8 +864,8 @@ try:
         parent_author="",
         parent_permlink=target_community,
     )
-    print(f"✅ Successfully published to {target_community}!")
+    print(f"[PUBLISH] Successfully published to {target_community}!")
 
 except Exception as e:
-    print(f"CRITICAL ERROR: {e}")
+    print(f"[CRITICAL] CRITICAL ERROR: {e}")
     exit(1)
