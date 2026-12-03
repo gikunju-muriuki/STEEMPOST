@@ -18,7 +18,7 @@ from beem.discussions import Discussions_by_created
 # =========================================================================
 # GITHUB ACTIONS RUNTIME DELAY BUFFER
 # =========================================================================
-random_delay_seconds = random.randint(0, 150)
+random_delay_seconds = random.randint(0, 0)
 print(f"[DELAY] Sleeping {random_delay_seconds / 60:.1f} minutes ({random_delay_seconds}s) before running...")
 time.sleep(random_delay_seconds)
 
@@ -27,7 +27,6 @@ time.sleep(random_delay_seconds)
 # =========================================================================
 MY_ACCOUNT = "blog.god"
 TARGET_COMMUNITIES = [
-    "hive-150487",
     "hive-185836",
 ]
 CUSTOM_TAGS = ["crypto", "steemexclusive", "club100", "marketupdate"]
