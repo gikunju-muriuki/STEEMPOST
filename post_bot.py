@@ -29,7 +29,7 @@ MY_ACCOUNT = "blog.god"
 TARGET_COMMUNITIES = [
     "hive-166405",
 ]
-CUSTOM_TAGS = ["crypto", "steemexclusive", "club100", "marketupdate"]
+CUSTOM_TAGS = ["bot", "fucksteempod"]
 CRYPTO_KEYWORDS = ["crypto", "hodl", "usdt", "cryptocurrency", "bitcoin", "btc", "blockchain", "solana", "ethereum"]
 MIN_RC_THRESHOLD = 87.0
 FOOTER_IMAGE_URL = "https://cdn.steemitimages.com/DQmeJV5dmDXBLXQHGxdfsDggpQNgBymH7wuuQSZ4pmyACVi/1000029381.png"
