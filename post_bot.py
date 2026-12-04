@@ -29,15 +29,15 @@ MY_ACCOUNT = "blog.god"
 TARGET_COMMUNITIES = [
     "hive-185836",
 ]
-CUSTOM_TAGS = ["bot", "fucksteempod"]
+CUSTOM_TAGS = ["crypto"]
 CRYPTO_KEYWORDS = ["crypto", "hodl", "usdt", "cryptocurrency", "bitcoin", "btc", "blockchain", "solana", "ethereum"]
 MIN_RC_THRESHOLD = 87.0
 FOOTER_IMAGE_URL = "https://cdn.steemitimages.com/DQmeJV5dmDXBLXQHGxdfsDggpQNgBymH7wuuQSZ4pmyACVi/1000029381.png"
 HOMMAGE_URL = "https://chromewebstore.google.com/detail/empty-title/gepddagaajclednflogimfmpoejjkcnj"
 
 # Shout-out STEEM balance filter (> MIN_SHOUTOUT_STEEM and <= MAX_SHOUTOUT_STEEM) & reward page
-MIN_SHOUTOUT_STEEM = 0.0
-MAX_SHOUTOUT_STEEM = 100.0
+MIN_SHOUTOUT_STEEM = 1.3
+MAX_SHOUTOUT_STEEM = 15.0
 REWARD_PAGE_URL = "https://sreemit.pages.dev/"
 
 STEEM_NODES = [
