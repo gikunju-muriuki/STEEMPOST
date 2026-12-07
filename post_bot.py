@@ -29,6 +29,7 @@ time.sleep(random_delay_seconds)
 ACCOUNTS = [
     "jehan11",
     "hima159",
+    "cryptoza",
 ]
 
 # Single target community (preserved as requested)
@@ -37,7 +38,7 @@ TARGET_COMMUNITIES = [
 ]
 
 # 95.0% prevents false skips when an account is at 99.9% RC from normal activity
-MIN_RC_THRESHOLD = 6.0
+MIN_RC_THRESHOLD = 76.0
 BENEFICIARY_ACCOUNT = "steemtax"
 BENEFICIARY_WEIGHT = 10000  # 10000 = 100.00% on Steem
 HISTORY_SCAN_LIMIT = 100    # Posts checked per account to prevent repeats
@@ -98,6 +99,7 @@ PERSONAS = {
 ACCOUNT_PERSONA_MAP = {
     "jehan11": "analytical_explainer",
     "hima159": "reflective_philosopher",
+    "cryptoza": "reflective_philosopher",
 }
 
 # =========================================================================
