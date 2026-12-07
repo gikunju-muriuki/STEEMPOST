@@ -28,6 +28,7 @@ time.sleep(random_delay_seconds)
 # =========================================================================
 ACCOUNTS = [
     "jehan11",
+    "hima159",
 ]
 
 # Single target community (preserved as requested)
@@ -96,6 +97,7 @@ PERSONAS = {
 # Map existing accounts to personas (expandable as you add more accounts)
 ACCOUNT_PERSONA_MAP = {
     "jehan11": "analytical_explainer",
+    "hima159": "reflective_philosopher",
 }
 
 # =========================================================================
