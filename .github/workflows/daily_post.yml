@@ -34,5 +34,6 @@ jobs:
         env:
           JEHAN11_POSTING_KEY: ${{ secrets.JEHAN11_POSTING_KEY }}
           HIMA159_POSTING_KEY: ${{ secrets.HIMA159_POSTING_KEY }}
+          CRYPTOZA_POSTING_KEY: ${{ secrets.CRYPTOZA_POSTING_KEY }}
           PYTHONUNBUFFERED: '1'
         run: python post_bot.py
