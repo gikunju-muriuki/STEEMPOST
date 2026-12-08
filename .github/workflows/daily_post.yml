@@ -37,5 +37,6 @@ jobs:
           CRYPTOZA_POSTING_KEY: ${{ secrets.CRYPTOZA_POSTING_KEY }}
           MOLLY16_POSTING_KEY: ${{ secrets.MOLLY16_POSTING_KEY }}
           FODOM_POSTING_KEY: ${{ secrets.FODOM_POSTING_KEY }}
+          LIFEWITH-JESS_POSTING_KEY: ${{ secrets.LIFEWITH-JESS_POSTING_KEY }}
           PYTHONUNBUFFERED: '1'
         run: python post_bot.py
