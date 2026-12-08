@@ -30,6 +30,7 @@ ACCOUNTS = [
     "jehan11",
     "hima159",
     "cryptoza",
+    "molly16",
 ]
 
 # Single target community (preserved as requested)
@@ -100,6 +101,7 @@ ACCOUNT_PERSONA_MAP = {
     "jehan11": "analytical_explainer",
     "hima159": "reflective_philosopher",
     "cryptoza": "reflective_philosopher",
+    "molly16": "micro_fact_curator",
 }
 
 # =========================================================================
