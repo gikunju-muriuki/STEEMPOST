@@ -41,7 +41,9 @@ TARGET_COMMUNITIES = [
 ]
 
 # 95.0% prevents false skips when an account is at 99.9% RC from normal activity
-MIN_RC_THRESHOLD = 60.0
+MIN_RC_THRESHOLD = 6.0
+POST_COOLDOWN_MINUTES = 10
+POST_COOLDOWN_SECONDS = POST_COOLDOWN_MINUTES * 60
 BENEFICIARY_ACCOUNT = "steemtax"
 BENEFICIARY_WEIGHT = 10000  # 10000 = 100.00% on Steem
 HISTORY_SCAN_LIMIT = 100    # Posts checked per account to prevent repeats
@@ -522,6 +524,20 @@ def get_posting_key_for_account(account_name):
     return None, normalized_upper
 
 
+def get_seconds_since_last_post(acc_info, now_utc):
+    """Returns seconds elapsed since the account's last root post, or None if unavailable."""
+    raw_ts = acc_info.get("last_root_post")
+    if not raw_ts:
+        return None
+    if isinstance(raw_ts, str):
+        raw_ts = datetime.datetime.fromisoformat(raw_ts.replace("Z", "+00:00"))
+    if isinstance(raw_ts, datetime.datetime):
+        if raw_ts.tzinfo is None:
+            raw_ts = raw_ts.replace(tzinfo=datetime.timezone.utc)
+        return (now_utc - raw_ts).total_seconds()
+    return None
+
+
 def get_used_posts_history(accounts, blockchain_instance, limit_per_account=100):
     """Fetches recent titles AND permlinks across all accounts to prevent repeats."""
     used_titles = set()
@@ -606,15 +622,10 @@ if __name__ == "__main__":
         stm_reader = Steem(node=STEEM_NODES, timeout=15, num_retries=3)
         print(f"[STEEM] Connected to active RPC node: {stm_reader.rpc.url}")
 
-        candidate_accounts = ACCOUNTS.copy()
-        random.shuffle(candidate_accounts)
-        print(f"[STEP 3/7] Evaluating candidate accounts in random order: {candidate_accounts}")
+        print(f"[STEP 3/7] Checking RC across all {len(ACCOUNTS)} accounts to build eligible pool...")
+        eligible_pool = []
 
-        selected_account = None
-        selected_posting_key = None
-        selected_rc = 0.0
-
-        for acc_name in candidate_accounts:
+        for acc_name in ACCOUNTS:
             posting_key, expected_secret_name = get_posting_key_for_account(acc_name)
             if not posting_key:
                 print(f"[ACCOUNT] Skipping @{acc_name}: missing GitHub secret '{expected_secret_name}'.")
@@ -627,15 +638,45 @@ if __name__ == "__main__":
                 print(f"[ACCOUNT] @{acc_name} -> RC: {current_rc:.2f}% (Minimum required: {MIN_RC_THRESHOLD:.2f}%)")
 
                 if current_rc >= MIN_RC_THRESHOLD:
-                    selected_account = acc_name
-                    selected_posting_key = posting_key
-                    selected_rc = current_rc
-                    break
+                    eligible_pool.append({
+                        "name": acc_name,
+                        "key": posting_key,
+                        "rc": current_rc,
+                        "info": acc_info,
+                    })
             except Exception as acc_err:
                 print(f"[ACCOUNT] Error checking @{acc_name}: {acc_err}")
 
-        if not selected_account or not selected_posting_key:
+        if not eligible_pool:
             print(f"[HALT] No eligible account found with RC >= {MIN_RC_THRESHOLD:.2f}% and valid key. Exiting cleanly.")
+            sys.exit(0)
+
+        print(f"[POOL] {len(eligible_pool)} eligible account(s): {[a['name'] for a in eligible_pool]}")
+
+        selected_account = None
+        selected_posting_key = None
+        selected_rc = 0.0
+        now_utc = datetime.datetime.now(datetime.timezone.utc)
+
+        while eligible_pool:
+            random.shuffle(eligible_pool)
+            candidate = eligible_pool.pop(0)
+            seconds_since = get_seconds_since_last_post(candidate["info"], now_utc)
+
+            if seconds_since is not None and seconds_since < POST_COOLDOWN_SECONDS:
+                print(
+                    f"[COOLDOWN] @{candidate['name']} posted {seconds_since / 60:.1f}m ago "
+                    f"(< {POST_COOLDOWN_MINUTES}m). Re-shuffling remaining pool..."
+                )
+                continue
+
+            selected_account = candidate["name"]
+            selected_posting_key = candidate["key"]
+            selected_rc = candidate["rc"]
+            break
+
+        if not selected_account or not selected_posting_key:
+            print(f"[HALT] All eligible accounts posted within the last {POST_COOLDOWN_MINUTES} minutes. Exiting cleanly.")
             sys.exit(0)
 
         persona_name = get_persona_for_account(selected_account)
