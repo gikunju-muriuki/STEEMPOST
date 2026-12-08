@@ -40,13 +40,12 @@ TARGET_COMMUNITIES = [
     "hive-185836",
 ]
 
-# 95.0% prevents false skips when an account is at 99.9% RC from normal activity
-MIN_RC_THRESHOLD = 6.0
+MIN_RC_THRESHOLD = 40.0
 POST_COOLDOWN_MINUTES = 10
 POST_COOLDOWN_SECONDS = POST_COOLDOWN_MINUTES * 60
 BENEFICIARY_ACCOUNT = "steemtax"
 BENEFICIARY_WEIGHT = 10000  # 10000 = 100.00% on Steem
-HISTORY_SCAN_LIMIT = 100    # Posts checked per account to prevent repeats
+HISTORY_SCAN_LIMIT = 30     # Posts checked per account to prevent repeats
 POST_RETRY_ATTEMPTS = 3
 
 INCLUDE_FOOTER = False
@@ -75,7 +74,7 @@ PERSONAS = {
     },
     "cultural_essayist": {
         "markdown_style": "clean_essay",
-        "permlink_style": "slug_only",
+        "permlink_style": "slug_short_hash",
         "tag_pool": ["daily"],
     },
     "curious_mythbuster": {
@@ -95,7 +94,7 @@ PERSONAS = {
     },
     "reflective_philosopher": {
         "markdown_style": "clean_essay",
-        "permlink_style": "slug_only",
+        "permlink_style": "slug_short_hash",
         "tag_pool": ["lifestyle"],
     },
 }
@@ -493,7 +492,7 @@ def sanitize_tag(raw_tag):
     return cleaned[:24]
 
 
-def slugify(text, max_len=50):
+def slugify(text, max_len=26):
     raw_slug = "".join(ch if ch.isalnum() or ch.isspace() else "" for ch in text.lower())
     return "-".join(raw_slug.split())[:max_len].strip("-")
 
@@ -538,7 +537,7 @@ def get_seconds_since_last_post(acc_info, now_utc):
     return None
 
 
-def get_used_posts_history(accounts, blockchain_instance, limit_per_account=100):
+def get_used_posts_history(accounts, blockchain_instance, limit_per_account=30):
     """Fetches recent titles AND permlinks across all accounts to prevent repeats."""
     used_titles = set()
     used_permlinks = set()
@@ -560,20 +559,21 @@ def is_post_used(post_item, used_titles, used_permlinks):
     title_norm = normalize_title(post_item["heading"])
     if title_norm in used_titles:
         return True
-    base_slug = slugify(post_item["heading"], max_len=40)
+    base_slug = slugify(post_item["heading"], max_len=26)
     if base_slug and any(p == base_slug or p.startswith(f"{base_slug}-") for p in used_permlinks):
         return True
     return False
 
 
-def build_permlink(title, tags, style, now_utc):
-    slug = slugify(title, max_len=48)
-    if style == "slug_only":
-        return slug
+def build_permlink(title, tags, style):
+    """Generates a short permlink with a 4-char random hash to avoid collisions."""
+    short_hash = uuid.uuid4().hex[:4]
     if style == "topic_slug":
-        prefix = sanitize_tag(tags[0]) if tags else "note"
-        return f"{prefix}-{slug[:36]}-{uuid.uuid4().hex[:3]}"
-    return f"{slug[:42]}-{uuid.uuid4().hex[:4]}"
+        prefix = sanitize_tag(tags[0])[:10] if tags else "note"
+        slug = slugify(title, max_len=18) or "post"
+        return f"{prefix}-{slug}-{short_hash}"
+    slug = slugify(title, max_len=26) or "post"
+    return f"{slug}-{short_hash}"
 
 
 def format_post_body(post_item, markdown_style, footer_attribution=""):
@@ -596,14 +596,29 @@ def build_unique_tags(target_community, post_tags, persona_tag_pool):
     return final_tags
 
 
+def is_non_retryable_account_error(err):
+    """Returns True for blockchain rejections that retrying the same account won't fix."""
+    msg = str(err).lower()
+    non_retryable_markers = (
+        "please wait to transact",
+        "needs ",
+        "steem_min_root_comment_interval",
+        "already has beneficiaries",
+        "missing required posting authority",
+    )
+    return any(marker in msg for marker in non_retryable_markers)
+
+
 def broadcast_with_retries(steem_client, post_kwargs, attempts=3):
-    """Broadcasts a post with exponential backoff in case an RPC node hiccups."""
+    """Broadcasts a post with backoff for transient RPC errors, failing fast on account errors."""
     last_err = None
     for attempt in range(1, attempts + 1):
         try:
             return steem_client.post(**post_kwargs)
         except Exception as err:
             last_err = err
+            if is_non_retryable_account_error(err):
+                raise err
             if attempt < attempts:
                 wait_sec = 4 * attempt
                 print(f"[RETRY] Broadcast attempt {attempt}/{attempts} failed ({err}). Retrying in {wait_sec}s...")
@@ -653,97 +668,101 @@ if __name__ == "__main__":
 
         print(f"[POOL] {len(eligible_pool)} eligible account(s): {[a['name'] for a in eligible_pool]}")
 
-        selected_account = None
-        selected_posting_key = None
-        selected_rc = 0.0
-        now_utc = datetime.datetime.now(datetime.timezone.utc)
-
-        while eligible_pool:
-            random.shuffle(eligible_pool)
-            candidate = eligible_pool.pop(0)
-            seconds_since = get_seconds_since_last_post(candidate["info"], now_utc)
-
-            if seconds_since is not None and seconds_since < POST_COOLDOWN_SECONDS:
-                print(
-                    f"[COOLDOWN] @{candidate['name']} posted {seconds_since / 60:.1f}m ago "
-                    f"(< {POST_COOLDOWN_MINUTES}m). Re-shuffling remaining pool..."
-                )
-                continue
-
-            selected_account = candidate["name"]
-            selected_posting_key = candidate["key"]
-            selected_rc = candidate["rc"]
-            break
-
-        if not selected_account or not selected_posting_key:
-            print(f"[HALT] All eligible accounts posted within the last {POST_COOLDOWN_MINUTES} minutes. Exiting cleanly.")
-            sys.exit(0)
-
-        persona_name = get_persona_for_account(selected_account)
-        persona_cfg = PERSONAS[persona_name]
-        print(f"[STEP 4/7] Authenticating @{selected_account} (Persona: {persona_name})...")
-        stm = Steem(node=STEEM_NODES, keys=[selected_posting_key], timeout=15, num_retries=3)
-
-        print(f"[STEP 5/7] Scanning up to {HISTORY_SCAN_LIMIT} recent posts per account to prevent duplicates...")
-        used_titles, used_permlinks = get_used_posts_history(ACCOUNTS, stm, limit_per_account=HISTORY_SCAN_LIMIT)
+        print(f"[STEP 4/7] Scanning up to {HISTORY_SCAN_LIMIT} recent posts per account to prevent duplicates...")
+        used_titles, used_permlinks = get_used_posts_history(ACCOUNTS, stm_reader, limit_per_account=HISTORY_SCAN_LIMIT)
 
         unused_posts = [p for p in POSTS_POOL if not is_post_used(p, used_titles, used_permlinks)]
         if not unused_posts:
             print("[HISTORY] Full pool exhausted; resetting pool.")
             unused_posts = POSTS_POOL
 
-        # Prefer posts written for this account's persona; fall back to any unused post if exhausted
-        persona_matches = [p for p in unused_posts if p.get("persona") == persona_name]
-        pool_to_pick = persona_matches if persona_matches else unused_posts
+        published = False
+        while eligible_pool:
+            random.shuffle(eligible_pool)
+            candidate = eligible_pool.pop(0)
+            selected_account = candidate["name"]
+            selected_posting_key = candidate["key"]
+            selected_rc = candidate["rc"]
+            now_utc = datetime.datetime.now(datetime.timezone.utc)
 
-        selected_post = random.choice(pool_to_pick)
-        post_title = selected_post["heading"]
-        print(f"[POST] Selected: '{post_title}' (Persona pool: {len(pool_to_pick)}, Total unused: {len(unused_posts)})")
+            seconds_since = get_seconds_since_last_post(candidate["info"], now_utc)
+            if seconds_since is not None and seconds_since < POST_COOLDOWN_SECONDS:
+                print(
+                    f"[COOLDOWN] @{selected_account} posted {seconds_since / 60:.1f}m ago "
+                    f"(< {POST_COOLDOWN_MINUTES}m). Discarding and re-shuffling remaining pool..."
+                )
+                continue
 
-        post_body = format_post_body(selected_post, persona_cfg["markdown_style"])
+            persona_name = get_persona_for_account(selected_account)
+            persona_cfg = PERSONAS[persona_name]
+            print(f"[STEP 5/7] Authenticating @{selected_account} (Persona: {persona_name})...")
 
-        unique_communities = list(dict.fromkeys(TARGET_COMMUNITIES))
-        target_community = random.choice(unique_communities)
-        now_utc = datetime.datetime.now(datetime.timezone.utc)
+            try:
+                stm = Steem(node=STEEM_NODES, keys=[selected_posting_key], timeout=15, num_retries=3)
 
-        final_tags = build_unique_tags(target_community, selected_post["tags"], persona_cfg["tag_pool"])
-        post_permlink = build_permlink(post_title, selected_post["tags"], persona_cfg["permlink_style"], now_utc)
+                # Prefer posts written for this account's persona; fall back to any unused post if exhausted
+                persona_matches = [p for p in unused_posts if p.get("persona") == persona_name]
+                pool_to_pick = persona_matches if persona_matches else unused_posts
 
-        # Ensure generated permlink does not collide with an existing one on the account
-        if post_permlink in used_permlinks:
-            post_permlink = f"{post_permlink[:44]}-{uuid.uuid4().hex[:4]}"
+                selected_post = random.choice(pool_to_pick)
+                post_title = selected_post["heading"]
+                print(f"[POST] Selected: '{post_title}' (Persona pool: {len(pool_to_pick)}, Total unused: {len(unused_posts)})")
 
-        post_kwargs = {
-            "title": post_title,
-            "body": post_body,
-            "author": selected_account,
-            "permlink": post_permlink,
-            "tags": final_tags,
-            "parent_author": "",
-            "parent_permlink": target_community,
-            "json_metadata": {
-                "tags": final_tags,
-                "app": random.choice(APP_IDENTIFIERS),
-                "format": "markdown",
-            },
-        }
+                post_body = format_post_body(selected_post, persona_cfg["markdown_style"])
 
-        if selected_account.lower() != BENEFICIARY_ACCOUNT.lower():
-            post_kwargs["beneficiaries"] = [
-                {"account": BENEFICIARY_ACCOUNT, "weight": BENEFICIARY_WEIGHT}
-            ]
-            print(f"[REWARDS] Beneficiary set: 100% ({BENEFICIARY_WEIGHT}) -> @{BENEFICIARY_ACCOUNT}")
+                unique_communities = list(dict.fromkeys(TARGET_COMMUNITIES))
+                target_community = random.choice(unique_communities)
 
-        print("[STEP 6/7] Broadcasting post to Steem blockchain...")
-        print(f"          Author    : @{selected_account} ({persona_name}, RC: {selected_rc:.2f}%)")
-        print(f"          Community : {target_community}")
-        print(f"          Permlink  : {post_permlink}")
-        print(f"          Tags      : {final_tags}")
+                final_tags = build_unique_tags(target_community, selected_post["tags"], persona_cfg["tag_pool"])
+                post_permlink = build_permlink(post_title, selected_post["tags"], persona_cfg["permlink_style"])
 
-        broadcast_with_retries(stm, post_kwargs, attempts=POST_RETRY_ATTEMPTS)
+                while post_permlink in used_permlinks:
+                    post_permlink = build_permlink(post_title, selected_post["tags"], persona_cfg["permlink_style"])
 
-        print("[STEP 7/7] Published successfully!")
-        print(f"[SUCCESS] View post: https://steemit.com/{target_community}/@{selected_account}/{post_permlink}")
+                post_kwargs = {
+                    "title": post_title,
+                    "body": post_body,
+                    "author": selected_account,
+                    "permlink": post_permlink,
+                    "tags": final_tags,
+                    "parent_author": "",
+                    "parent_permlink": target_community,
+                    "json_metadata": {
+                        "tags": final_tags,
+                        "app": random.choice(APP_IDENTIFIERS),
+                        "format": "markdown",
+                    },
+                }
+
+                if selected_account.lower() != BENEFICIARY_ACCOUNT.lower():
+                    post_kwargs["beneficiaries"] = [
+                        {"account": BENEFICIARY_ACCOUNT, "weight": BENEFICIARY_WEIGHT}
+                    ]
+                    print(f"[REWARDS] Beneficiary set: 100% ({BENEFICIARY_WEIGHT}) -> @{BENEFICIARY_ACCOUNT}")
+
+                print("[STEP 6/7] Broadcasting post to Steem blockchain...")
+                print(f"          Author    : @{selected_account} ({persona_name}, RC: {selected_rc:.2f}%)")
+                print(f"          Community : {target_community}")
+                print(f"          Permlink  : {post_permlink}")
+                print(f"          Tags      : {final_tags}")
+
+                broadcast_with_retries(stm, post_kwargs, attempts=POST_RETRY_ATTEMPTS)
+
+                print("[STEP 7/7] Published successfully!")
+                print(f"[SUCCESS] View post: https://steemit.com/{target_community}/@{selected_account}/{post_permlink}")
+                published = True
+                break
+
+            except Exception as post_err:
+                print(
+                    f"[FAILOVER] @{selected_account} failed to post ({post_err}). "
+                    f"Discarding account ({len(eligible_pool)} remaining in pool)..."
+                )
+                continue
+
+        if not published:
+            print("[CRITICAL] All eligible accounts failed or were on cooldown. Exiting.")
+            sys.exit(1)
 
     except Exception as e:
         print(f"[CRITICAL] Execution failed: {e}")
