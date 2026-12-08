@@ -32,6 +32,7 @@ ACCOUNTS = [
     "cryptoza",
     "molly16",
     "fodom",
+    "lifewith-jess",
 ]
 
 # Single target community (preserved as requested)
@@ -104,6 +105,7 @@ ACCOUNT_PERSONA_MAP = {
     "cryptoza": "reflective_philosopher",
     "molly16": "micro_fact_curator",
     "fodom": "sensory_storyteller",
+    "lifewith-jess": "curious_mythbuster",
 }
 
 # =========================================================================
