@@ -33,6 +33,7 @@ ACCOUNTS = [
     "molly16",
     "fodom",
     "lifewith-jess",
+    "kelvintonge",
 ]
 
 # Single target community (preserved as requested)
@@ -107,6 +108,7 @@ ACCOUNT_PERSONA_MAP = {
     "molly16": "micro_fact_curator",
     "fodom": "sensory_storyteller",
     "lifewith-jess": "curious_mythbuster",
+    "kelvintonge": "cultural_essayist",
 }
 
 # =========================================================================
