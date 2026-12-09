@@ -38,5 +38,6 @@ jobs:
           MOLLY16_POSTING_KEY: ${{ secrets.MOLLY16_POSTING_KEY }}
           FODOM_POSTING_KEY: ${{ secrets.FODOM_POSTING_KEY }}
           LIFEWITH_JESS_POSTING_KEY: ${{ secrets.LIFEWITH_JESS_POSTING_KEY }}
+          KELVINTONGE_POSTING_KEY: ${{ secrets.KELVINTONGE_POSTING_KEY }}
           PYTHONUNBUFFERED: '1'
         run: python post_bot.py
