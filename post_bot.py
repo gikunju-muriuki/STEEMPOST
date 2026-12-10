@@ -38,7 +38,7 @@ ACCOUNTS = [
 
 # Single target community (preserved as requested)
 TARGET_COMMUNITIES = [
-    "hive-185836",
+    "hive-166405",
 ]
 
 MIN_RC_THRESHOLD = 10.0
