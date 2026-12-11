@@ -36,6 +36,10 @@ ACCOUNTS = [
     "kelvintonge",
 ]
 
+IMAGE_URL =[
+    "https://cdn.steemitimages.com/DQmeV2b9NMi5k7tURoNTezuuMBqvS2WWL3v3gnyUADvwrin/1000005565.jpg",
+]
+
 # Single target community (preserved as requested)
 TARGET_COMMUNITIES = [
     "hive-166405",
@@ -710,8 +714,10 @@ if __name__ == "__main__":
                 post_title = selected_post["heading"]
                 print(f"[POST] Selected: '{post_title}' (Persona pool: {len(pool_to_pick)}, Total unused: {len(unused_posts)})")
 
-                post_body = format_post_body(selected_post, persona_cfg["markdown_style"])
-
+                post_graphics = list(dict.fromkeys(IMAGE_URL))
+                post_image = random.choice(post_graphics)
+                post_body = f"![cover]({post_image})\n\n" + format_post_body(selected_post, persona_cfg["markdown_style"])
+                
                 unique_communities = list(dict.fromkeys(TARGET_COMMUNITIES))
                 target_community = random.choice(unique_communities)
 
@@ -731,6 +737,7 @@ if __name__ == "__main__":
                     "parent_permlink": target_community,
                     "json_metadata": {
                         "tags": final_tags,
+                        "image": [post_image],
                         "app": random.choice(APP_IDENTIFIERS),
                         "format": "markdown",
                     },
