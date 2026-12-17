@@ -6,6 +6,8 @@ import random
 import re
 import sys
 import time
+import urllib.parse
+import urllib.request
 import uuid
 
 from beem import Steem
@@ -32,28 +34,40 @@ ACCOUNTS = [
     "thestorybook",
 ]
 
-# Cover image for The Story Book (kept as the primary cover photo)
+# Fallback cover image for The Story Book (used if custom scene gen/upload is off or fails)
 IMAGE_URL = [
     "https://cdn.steemitimages.com/DQmSH9vqmMFTxBBJYt5Zx16f8RZnci6AcaFcqbT9Med3fpW/1000006257.jpg",
 ]
+
+# Custom Scene Generation & ImgBB Hosting settings (via env vars / GitHub Secrets)
+# Modes: "pollinations" or "off"
+IMAGE_GEN_MODE = os.getenv("STORYBOOK_IMAGE_GEN_MODE", "pollinations").strip().lower()
+POLLINATIONS_API_KEY = os.getenv("POLLINATIONS_API_KEY", "").strip()
+POLLINATIONS_MODEL = os.getenv("POLLINATIONS_MODEL", "flux").strip()
+IMAGE_WIDTH = int(os.getenv("STORYBOOK_IMAGE_WIDTH", "1280"))
+IMAGE_HEIGHT = int(os.getenv("STORYBOOK_IMAGE_HEIGHT", "720"))
+
+IMGBB_API_KEY = os.getenv("IMGBB_API_KEY", "").strip()
+IMGBB_UPLOAD_URL = os.getenv("IMGBB_UPLOAD_URL", "https://api.imgbb.com/1/upload").strip()
 
 # Target community
 TARGET_COMMUNITIES = [
     "hive-185836",
 ]
 
-MIN_RC_THRESHOLD = 100.0
+# Keep below 100.0 so normal RC fluctuations do not block publishing
+MIN_RC_THRESHOLD = 99.0
 POST_COOLDOWN_MINUTES = 10
 POST_COOLDOWN_SECONDS = POST_COOLDOWN_MINUTES * 60
 
-# Leave BENEFICIARY_ACCOUNT as "" so 100% of author rewards go to @thestorybook.
-# If you ever want to share a percentage (e.g. 10% = 1000), set both values.
+# Leave BENEFICIARY_ACCOUNT as "" and BENEFICIARY_WEIGHT as 0 so 100% of author
+# rewards stay with @thestorybook.
 BENEFICIARY_ACCOUNT = ""
 BENEFICIARY_WEIGHT = 0  # 10000 = 100.00% on Steem; 0 = no external beneficiary
 
-HISTORY_SCAN_LIMIT = 80  # Checks recent posts to avoid repeating stories
+HISTORY_SCAN_LIMIT = 80
 POST_RETRY_ATTEMPTS = 3
-DRY_RUN = False # Set to True to preview formatted output without broadcasting
+DRY_RUN = False  # Set to True to preview formatted output without broadcasting
 
 # Optional local state file (useful if running locally or with cached workspace files)
 STATE_FILE_PATH = os.getenv("STORYBOOK_STATE_FILE", ".storybook_used_posts.json")
@@ -98,6 +112,7 @@ POSTS_POOL = [
         "persona": "storybook_narrator",
         "heading": "The Spare Key Under the Doormat",
         "tags": ["stories"],
+        "scene_prompt": "Cozy front porch at dusk, warm porch light, frayed welcome mat, a small brass key resting beside wooden steps, calm neighborhood evening, realistic photography, no text, no watermark",
         "story": (
             "I locked myself out on a Tuesday evening with groceries melting in a paper bag. "
             "My brother had moved out six months earlier, yet when I lifted the frayed mat by "
@@ -110,6 +125,7 @@ POSTS_POOL = [
         "persona": "storybook_narrator",
         "heading": "Two Coffees at the Corner Booth",
         "tags": ["life"],
+        "scene_prompt": "Sunlit corner booth in a quiet neighborhood cafe in the morning, two ceramic coffee cups on a wooden table, open notebooks, soft morning light through glass windows, realistic photography, no text",
         "story": (
             "Every morning around eight, an older man in a navy windbreaker takes the booth near "
             "the window at our local cafe. For weeks he ordered one black coffee and read the "
@@ -122,6 +138,7 @@ POSTS_POOL = [
         "persona": "storybook_narrator",
         "heading": "The Bus That Waited One Extra Minute",
         "tags": ["stories"],
+        "scene_prompt": "City bus stopped at a bustling street stop during late afternoon rush hour, warm golden sunlight, commuters on sidewalk, realistic documentary photo, no text, no logos",
         "story": (
             "I was halfway down the block when the rear doors of the city bus started folding shut. "
             "I knew the driver had a schedule to keep and nobody expects miracles during rush hour. "
@@ -134,6 +151,7 @@ POSTS_POOL = [
         "persona": "storybook_narrator",
         "heading": "Notes Inside a Secondhand Novel",
         "tags": ["fiction"],
+        "scene_prompt": "Open worn paperback book on a wooden table with a folded paper ticket tucked between pages, soft natural window light, quiet reading mood, realistic photography, no text",
         "story": (
             "I picked up a worn paperback from a sidewalk book swap and found a folded bus ticket "
             "tucked between page ninety and ninety one. Written along the margin in faint pencil "
@@ -145,6 +163,7 @@ POSTS_POOL = [
         "persona": "storybook_narrator",
         "heading": "Power Outage on Seventh Street",
         "tags": ["life"],
+        "scene_prompt": "Apartment balconies overlooking a quiet courtyard at night with soft warm candlelight and distant city glow, neighbors chatting peacefully, realistic evening scene, no text",
         "story": (
             "When the power went out at seven in the evening, every screen in the apartment went "
             "dark at once. At first it felt inconvenient because dinner was half cooked. Twenty "
@@ -157,6 +176,7 @@ POSTS_POOL = [
         "persona": "storybook_narrator",
         "heading": "The Mechanic Who Never Overcharged",
         "tags": ["stories"],
+        "scene_prompt": "Small neighborhood auto repair garage with open car hood, tools on a workbench, warm daylight coming through the garage door, honest everyday workshop atmosphere, realistic photo, no text",
         "story": (
             "My car had been making a rattling sound whenever I braked, and I already braced "
             "myself for a heavy repair bill. The mechanic took a ten minute test drive, popped the "
@@ -169,6 +189,7 @@ POSTS_POOL = [
         "persona": "storybook_narrator",
         "heading": "Rain on the Tin Roof",
         "tags": ["stories"],
+        "scene_prompt": "Cozy rural living room during a heavy rainstorm at dusk, two steaming mugs of spiced tea on a wooden table, raindrops on windowpane, warm indoor lighting, realistic photo, no text",
         "story": (
             "We were visiting my cousin upcountry when a sudden downpour hit right around dusk. "
             "The sound against the roof was loud enough that we had to lean in to hear each other "
@@ -180,6 +201,7 @@ POSTS_POOL = [
         "persona": "storybook_narrator",
         "heading": "The Unsent Message in My Drafts",
         "tags": ["life"],
+        "scene_prompt": "Quiet desk at evening with a smartphone resting beside a ceramic mug and a notebook, soft lamp light, reflective calm mood, realistic photography, no text",
         "story": (
             "While cleaning out old folders on my phone, I found a message drafted three years ago "
             "after a misunderstanding with a close friend. At the time every word felt urgent and "
@@ -770,6 +792,108 @@ POSTS_POOL = [
 ]
 
 
+def build_scene_prompt(post_item):
+    """Builds a visual prompt for stories that do not specify a custom scene_prompt."""
+    if post_item.get("scene_prompt"):
+        return post_item["scene_prompt"].strip()
+    title = post_item.get("heading", "").strip()
+    excerpt = post_item.get("story", "").strip()[:220]
+    return (
+        f"Realistic everyday scene inspired by '{title}'. {excerpt}. "
+        f"Natural lighting, calm mood, widescreen composition, no text, no watermark."
+    )
+
+
+def fetch_pollinations_image_bytes(prompt, width=1280, height=720, model="flux", api_key=""):
+    """Downloads image bytes from Pollinations, or returns None if unavailable."""
+    encoded_prompt = urllib.parse.quote(prompt)
+    query = urllib.parse.urlencode({
+        "width": width,
+        "height": height,
+        "model": model,
+        "nologo": "true",
+    })
+    url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?{query}"
+    headers = {"User-Agent": "TheStoryBookBot/1.0"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+
+    req = urllib.request.Request(url, headers=headers, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            content_type = (resp.headers.get("Content-Type") or "").lower()
+            raw = resp.read()
+            if raw and ("image/" in content_type or raw[:4] in (b"\x89PNG", b"\xff\xd8\xff", b"RIFF")):
+                return raw
+            print(f"[SCENE_GEN] Unexpected response from image API (Content-Type: {content_type}).")
+    except Exception as err:
+        print(f"[SCENE_GEN] Image generation request failed ({err}).")
+    return None
+
+
+def upload_bytes_to_imgbb(image_bytes, api_key, upload_url=IMGBB_UPLOAD_URL):
+    """Uploads raw image bytes to ImgBB API v1 and returns the hosted image URL."""
+    if not image_bytes or not api_key or not upload_url:
+        return None
+
+    boundary = "----StoryBookImgBBBoundary7MA4YWxkTrZu0gW"
+    body = (
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="key"\r\n\r\n{api_key}\r\n'
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="image"; filename="scene.png"\r\n'
+        f"Content-Type: image/png\r\n\r\n"
+    ).encode("utf-8") + image_bytes + f"\r\n--{boundary}--\r\n".encode("utf-8")
+
+    headers = {
+        "Content-Type": f"multipart/form-data; boundary={boundary}",
+        "User-Agent": "TheStoryBookBot/1.0",
+    }
+
+    req = urllib.request.Request(upload_url, data=body, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+            if payload.get("success") and isinstance(payload.get("data"), dict):
+                return (
+                    payload["data"].get("display_url")
+                    or payload["data"].get("url")
+                    or ""
+                ).strip() or None
+            print(f"[SCENE_UPLOAD] ImgBB returned unsuccessful payload: {payload}")
+    except Exception as err:
+        print(f"[SCENE_UPLOAD] ImgBB upload failed ({err}).")
+    return None
+
+
+def resolve_post_image_url(post_item, fallback_image_url):
+    """Generates a custom scene image and hosts it on ImgBB, falling back cleanly if needed."""
+    if IMAGE_GEN_MODE == "off":
+        return fallback_image_url
+
+    prompt = build_scene_prompt(post_item)
+    print(f"[SCENE_GEN] Generating scene for: '{post_item.get('heading', '')}'")
+    image_bytes = fetch_pollinations_image_bytes(
+        prompt=prompt,
+        width=IMAGE_WIDTH,
+        height=IMAGE_HEIGHT,
+        model=POLLINATIONS_MODEL,
+        api_key=POLLINATIONS_API_KEY,
+    )
+
+    if not image_bytes:
+        print("[SCENE_GEN] Using fallback cover image.")
+        return fallback_image_url
+
+    hosted_url = upload_bytes_to_imgbb(image_bytes, IMGBB_API_KEY, IMGBB_UPLOAD_URL)
+    if hosted_url:
+        print(f"[SCENE_UPLOAD] Hosted custom scene on ImgBB: {hosted_url}")
+        return hosted_url
+
+    print("[SCENE_UPLOAD] Falling back to cover image.")
+    return fallback_image_url
+
+
 def sanitize_tag(raw_tag):
     cleaned = re.sub(r"[^a-z0-9-]", "", str(raw_tag).strip().lower())
     return cleaned[:24]
@@ -911,7 +1035,7 @@ def build_permlink(title, tags, style):
 
 
 def format_cover_block(image_url, persona_cfg):
-    """Renders the cover photo cleanly framed and centered to match The Story Book theme."""
+    """Renders the post image cleanly framed and centered to match The Story Book theme."""
     accent = persona_cfg.get("accent_color", "#16325B")
     surface = persona_cfg.get("surface_color", "#F7F9FC")
     border = persona_cfg.get("border_color", "#D6DFEC")
@@ -928,7 +1052,7 @@ def format_cover_block(image_url, persona_cfg):
 
 
 def format_post_body(post_item, image_url, persona_cfg):
-    """Formats the post body with a themed cover block and clean editorial spacing."""
+    """Formats the post body with a themed image block and clean editorial spacing."""
     cover_block = format_cover_block(image_url, persona_cfg)
     story_text = post_item["story"].strip()
     return f"{cover_block}\n\n{story_text}"
@@ -1080,8 +1204,9 @@ if __name__ == "__main__":
                     f"(Persona pool: {len(pool_to_pick)}, Total unused: {len(unused_posts)})"
                 )
 
-                post_graphics = list(dict.fromkeys(IMAGE_URL))
-                post_image = random.choice(post_graphics)
+                fallback_graphics = list(dict.fromkeys(IMAGE_URL))
+                fallback_image = random.choice(fallback_graphics)
+                post_image = resolve_post_image_url(selected_post, fallback_image)
                 post_body = format_post_body(selected_post, post_image, persona_cfg)
 
                 unique_communities = list(dict.fromkeys(TARGET_COMMUNITIES))
@@ -1132,6 +1257,7 @@ if __name__ == "__main__":
                 print(f"          Community : {target_community}")
                 print(f"          Permlink  : {post_permlink}")
                 print(f"          Tags      : {final_tags}")
+                print(f"          Image URL : {post_image}")
 
                 if DRY_RUN:
                     print("[DRY_RUN] Skipping broadcast. Preview of formatted body:")
