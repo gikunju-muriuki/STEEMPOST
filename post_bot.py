@@ -53,7 +53,7 @@ BENEFICIARY_WEIGHT = 0  # 10000 = 100.00% on Steem; 0 = no external beneficiary
 
 HISTORY_SCAN_LIMIT = 80  # Checks recent posts to avoid repeating stories
 POST_RETRY_ATTEMPTS = 3
-DRY_RUN = True  # Set to True to preview formatted output without broadcasting
+DRY_RUN = False # Set to True to preview formatted output without broadcasting
 
 # Optional local state file (useful if running locally or with cached workspace files)
 STATE_FILE_PATH = os.getenv("STORYBOOK_STATE_FILE", ".storybook_used_posts.json")
