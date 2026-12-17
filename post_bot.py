@@ -114,8 +114,8 @@ BOT_PROFILES = {
         "border_color": "#E6D5C3",
         "permlink_style": "recipe_slug_hash",
         "target_communities": [
-            "hive-120586",  # Steemit Iron Chef (food & recipes)
-            "hive-185836",  # Backup/general lifestyle community
+            "hive-185836",  # WORLD OF XPILLAR
+            "hive-129948",  # BANGLA BLOG
         ],
         "tag_pool": ["recipes", "cooking", "food", "steemitironchef"],
         "fallback_cover_images": [
