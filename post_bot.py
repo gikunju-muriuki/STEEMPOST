@@ -17,8 +17,8 @@ from beem.account import Account
 # =========================================================================
 # STEP 0: RUNTIME DELAY BUFFER
 # =========================================================================
-MIN_DELAY_SECONDS = 60
-MAX_DELAY_SECONDS = 180
+MIN_DELAY_SECONDS = 0
+MAX_DELAY_SECONDS = 0
 random_delay_seconds = random.randint(MIN_DELAY_SECONDS, MAX_DELAY_SECONDS)
 print("[BOOT] Initializing Multi-Account Steem Publishing Engine (@thestorybook & @cookfood)...")
 print(
@@ -934,8 +934,51 @@ def upload_bytes_to_imgbb(image_bytes, api_key, upload_url=IMGBB_UPLOAD_URL):
     return None
 
 
+FREEIMAGE_API_KEY = os.getenv("FREEIMAGE_API_KEY", "").strip()
+FREEIMAGE_UPLOAD_URL = os.getenv("FREEIMAGE_UPLOAD_URL", "https://freeimage.host/api/1/upload").strip()
+
+
+def upload_bytes_to_freeimage(image_bytes, api_key, upload_url=FREEIMAGE_UPLOAD_URL):
+    """Backup image host via Freeimage.host API v1 when ImgBB is down or rejects upload."""
+    if not image_bytes or not api_key or not upload_url:
+        return None
+
+    b64_image = base64.b64encode(image_bytes).decode("ascii")
+    boundary = "----SteemBotFreeImageBoundary9XK2LpQwErTy"
+    body = (
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="key"\r\n\r\n{api_key}\r\n'
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="action"\r\n\r\nupload\r\n'
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="source"\r\n\r\n{b64_image}\r\n'
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="format"\r\n\r\njson\r\n'
+        f"--{boundary}--\r\n"
+    ).encode("utf-8")
+
+    headers = {
+        "Content-Type": f"multipart/form-data; boundary={boundary}",
+        "User-Agent": "SteemMultiBot/2.0",
+    }
+
+    req = urllib.request.Request(upload_url, data=body, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+            img_obj = payload.get("image") if isinstance(payload, dict) else None
+            if isinstance(img_obj, dict):
+                url = (img_obj.get("url") or img_obj.get("display_url") or "").strip()
+                if url:
+                    return url
+            print(f"[SCENE_UPLOAD] Freeimage returned unsuccessful payload: {payload}")
+    except Exception as err:
+        print(f"[SCENE_UPLOAD] Freeimage upload failed ({err}).")
+    return None
+
+
 def resolve_post_image_url(post_item, fallback_image_url, content_type):
-    """Generates a crisp HD scene via Cloudflare Workers AI and hosts it on ImgBB."""
+    """Generates a crisp HD scene via Cloudflare Workers AI and hosts it on ImgBB (with backup host)."""
     if IMAGE_GEN_MODE == "off":
         return fallback_image_url
 
@@ -960,6 +1003,13 @@ def resolve_post_image_url(post_item, fallback_image_url, content_type):
     if hosted_url:
         print(f"[SCENE_UPLOAD] Hosted crisp HD image on ImgBB: {hosted_url}")
         return hosted_url
+
+    if FREEIMAGE_API_KEY:
+        print("[SCENE_UPLOAD] Trying backup host (Freeimage.host)...")
+        backup_url = upload_bytes_to_freeimage(image_bytes, FREEIMAGE_API_KEY, FREEIMAGE_UPLOAD_URL)
+        if backup_url:
+            print(f"[SCENE_UPLOAD] Hosted crisp HD image on Freeimage.host: {backup_url}")
+            return backup_url
 
     print("[SCENE_UPLOAD] Falling back to account cover image.")
     return fallback_image_url
