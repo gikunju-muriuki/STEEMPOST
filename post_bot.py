@@ -65,7 +65,7 @@ BENEFICIARY_WEIGHT = 0  # 10000 = 100.00% on Steem; 0 = no external beneficiary
 
 HISTORY_SCAN_LIMIT = 80
 POST_RETRY_ATTEMPTS = 3
-DRY_RUN = False  # Set to True to preview formatted output without broadcasting
+DRY_RUN = True # Set to True to preview formatted output without broadcasting
 
 # Shared local state file (tracks used titles/permlinks per account)
 STATE_FILE_PATH = os.getenv("BOT_STATE_FILE", os.getenv("STORYBOOK_STATE_FILE", ".steem_multi_bot_state.json"))
