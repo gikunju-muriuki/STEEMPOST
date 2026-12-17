@@ -54,7 +54,7 @@ IMGBB_API_KEY = os.getenv("IMGBB_API_KEY", "").strip()
 IMGBB_UPLOAD_URL = os.getenv("IMGBB_UPLOAD_URL", "https://api.imgbb.com/1/upload").strip()
 
 # RC & cooldown settings
-MIN_RC_THRESHOLD = 99.8
+MIN_RC_THRESHOLD = 15.0
 POST_COOLDOWN_MINUTES = 10
 POST_COOLDOWN_SECONDS = POST_COOLDOWN_MINUTES * 60
 
