@@ -1,3 +1,4 @@
+import base64
 import datetime
 import hashlib
 import json
@@ -6,7 +7,6 @@ import random
 import re
 import sys
 import time
-import urllib.parse
 import urllib.request
 import uuid
 
@@ -16,8 +16,8 @@ from beem.account import Account
 # =========================================================================
 # STEP 0: RUNTIME DELAY BUFFER
 # =========================================================================
-MIN_DELAY_SECONDS = 0
-MAX_DELAY_SECONDS = 0
+MIN_DELAY_SECONDS = 60
+MAX_DELAY_SECONDS = 180
 random_delay_seconds = random.randint(MIN_DELAY_SECONDS, MAX_DELAY_SECONDS)
 print("[BOOT] Initializing The Story Book Steem Bot...")
 print(
@@ -29,7 +29,6 @@ time.sleep(random_delay_seconds)
 # =========================================================================
 # 1. CONFIGURATION & SCALABLE STORYBOOK PERSONA SYSTEM
 # =========================================================================
-# Primary account is @thestorybook. Add more accounts here as needed.
 ACCOUNTS = [
     "thestorybook",
 ]
@@ -40,12 +39,14 @@ IMAGE_URL = [
 ]
 
 # Custom Scene Generation & ImgBB Hosting settings (via env vars / GitHub Secrets)
-# Modes: "pollinations" or "off"
-IMAGE_GEN_MODE = os.getenv("STORYBOOK_IMAGE_GEN_MODE", "pollinations").strip().lower()
-POLLINATIONS_API_KEY = os.getenv("POLLINATIONS_API_KEY", "").strip()
-POLLINATIONS_MODEL = os.getenv("POLLINATIONS_MODEL", "flux").strip()
-IMAGE_WIDTH = int(os.getenv("STORYBOOK_IMAGE_WIDTH", "1280"))
-IMAGE_HEIGHT = int(os.getenv("STORYBOOK_IMAGE_HEIGHT", "720"))
+# Modes: "cloudflare" or "off"
+IMAGE_GEN_MODE = os.getenv("STORYBOOK_IMAGE_GEN_MODE", "cloudflare").strip().lower()
+CLOUDFLARE_ACCOUNT_ID = os.getenv("CLOUDFLARE_ACCOUNT_ID", "").strip()
+CLOUDFLARE_API_TOKEN = os.getenv("CLOUDFLARE_API_TOKEN", "").strip()
+CLOUDFLARE_IMAGE_MODEL = os.getenv(
+    "CLOUDFLARE_IMAGE_MODEL", "@cf/black-forest-labs/flux-1-schnell"
+).strip()
+CLOUDFLARE_STEPS = int(os.getenv("CLOUDFLARE_STEPS", "4"))
 
 IMGBB_API_KEY = os.getenv("IMGBB_API_KEY", "").strip()
 IMGBB_UPLOAD_URL = os.getenv("IMGBB_UPLOAD_URL", "https://api.imgbb.com/1/upload").strip()
@@ -63,13 +64,12 @@ POST_COOLDOWN_SECONDS = POST_COOLDOWN_MINUTES * 60
 # Leave BENEFICIARY_ACCOUNT as "" and BENEFICIARY_WEIGHT as 0 so 100% of author
 # rewards stay with @thestorybook.
 BENEFICIARY_ACCOUNT = ""
-BENEFICIARY_WEIGHT = 0  # 10000 = 100.00% on Steem; 0 = no external beneficiary
+BENEFICIARY_WEIGHT = 0
 
 HISTORY_SCAN_LIMIT = 80
 POST_RETRY_ATTEMPTS = 3
-DRY_RUN = True # Set to True to preview formatted output without broadcasting
+DRY_RUN = False
 
-# Optional local state file (useful if running locally or with cached workspace files)
 STATE_FILE_PATH = os.getenv("STORYBOOK_STATE_FILE", ".storybook_used_posts.json")
 
 STEEM_NODES = [
@@ -85,7 +85,6 @@ APP_IDENTIFIERS = [
     "steemit/0.2",
 ]
 
-# Single primary persona for @thestorybook, structured so you can add more later.
 PERSONAS = {
     "storybook_narrator": {
         "display_name": "The Story Book",
@@ -98,8 +97,6 @@ PERSONAS = {
     },
 }
 
-# Map accounts to personas; any new account added to ACCOUNTS automatically
-# resolves cleanly to an available persona if not explicitly listed here.
 ACCOUNT_PERSONA_MAP = {
     "thestorybook": "storybook_narrator",
 }
@@ -804,30 +801,55 @@ def build_scene_prompt(post_item):
     )
 
 
-def fetch_pollinations_image_bytes(prompt, width=1280, height=720, model="flux", api_key=""):
-    """Downloads image bytes from Pollinations, or returns None if unavailable."""
-    encoded_prompt = urllib.parse.quote(prompt)
-    query = urllib.parse.urlencode({
-        "width": width,
-        "height": height,
-        "model": model,
-        "nologo": "true",
-    })
-    url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?{query}"
-    headers = {"User-Agent": "TheStoryBookBot/1.0"}
-    if api_key:
-        headers["Authorization"] = f"Bearer {api_key}"
+def fetch_cloudflare_image_bytes(
+    prompt,
+    account_id="",
+    api_token="",
+    model="@cf/black-forest-labs/flux-1-schnell",
+    steps=4,
+):
+    """Calls Cloudflare Workers AI REST API and decodes the returned image bytes."""
+    if not account_id or not api_token:
+        print("[SCENE_GEN] Missing CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN.")
+        return None
 
-    req = urllib.request.Request(url, headers=headers, method="GET")
+    clean_prompt = prompt.strip()[:2048]
+    if not clean_prompt:
+        return None
+
+    endpoint = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{model}"
+    payload_dict = {"prompt": clean_prompt}
+    if steps and steps > 0:
+        payload_dict["steps"] = min(int(steps), 8)
+
+    payload = json.dumps(payload_dict).encode("utf-8")
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {api_token}",
+        "User-Agent": "TheStoryBookBot/1.0",
+    }
+
+    req = urllib.request.Request(endpoint, data=payload, headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=45) as resp:
+        with urllib.request.urlopen(req, timeout=60) as resp:
             content_type = (resp.headers.get("Content-Type") or "").lower()
             raw = resp.read()
-            if raw and ("image/" in content_type or raw[:4] in (b"\x89PNG", b"\xff\xd8\xff", b"RIFF")):
+
+            if "image/" in content_type and raw:
                 return raw
-            print(f"[SCENE_GEN] Unexpected response from image API (Content-Type: {content_type}).")
+
+            data = json.loads(raw.decode("utf-8"))
+            if isinstance(data, dict):
+                if data.get("success") is False:
+                    print(f"[SCENE_GEN] Cloudflare API returned error: {data.get('errors')}")
+                    return None
+                result = data.get("result")
+                if isinstance(result, dict) and result.get("image"):
+                    return base64.b64decode(result["image"])
+                if isinstance(data.get("image"), str):
+                    return base64.b64decode(data["image"])
     except Exception as err:
-        print(f"[SCENE_GEN] Image generation request failed ({err}).")
+        print(f"[SCENE_GEN] Cloudflare Workers AI request failed ({err}).")
     return None
 
 
@@ -841,8 +863,8 @@ def upload_bytes_to_imgbb(image_bytes, api_key, upload_url=IMGBB_UPLOAD_URL):
         f"--{boundary}\r\n"
         f'Content-Disposition: form-data; name="key"\r\n\r\n{api_key}\r\n'
         f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="image"; filename="scene.png"\r\n'
-        f"Content-Type: image/png\r\n\r\n"
+        f'Content-Disposition: form-data; name="image"; filename="scene.jpg"\r\n'
+        f"Content-Type: image/jpeg\r\n\r\n"
     ).encode("utf-8") + image_bytes + f"\r\n--{boundary}--\r\n".encode("utf-8")
 
     headers = {
@@ -867,18 +889,18 @@ def upload_bytes_to_imgbb(image_bytes, api_key, upload_url=IMGBB_UPLOAD_URL):
 
 
 def resolve_post_image_url(post_item, fallback_image_url):
-    """Generates a custom scene image and hosts it on ImgBB, falling back cleanly if needed."""
+    """Generates a custom scene via Cloudflare Workers AI and hosts it on ImgBB."""
     if IMAGE_GEN_MODE == "off":
         return fallback_image_url
 
     prompt = build_scene_prompt(post_item)
-    print(f"[SCENE_GEN] Generating scene for: '{post_item.get('heading', '')}'")
-    image_bytes = fetch_pollinations_image_bytes(
+    print(f"[SCENE_GEN] Generating scene via Cloudflare Workers AI for: '{post_item.get('heading', '')}'")
+    image_bytes = fetch_cloudflare_image_bytes(
         prompt=prompt,
-        width=IMAGE_WIDTH,
-        height=IMAGE_HEIGHT,
-        model=POLLINATIONS_MODEL,
-        api_key=POLLINATIONS_API_KEY,
+        account_id=CLOUDFLARE_ACCOUNT_ID,
+        api_token=CLOUDFLARE_API_TOKEN,
+        model=CLOUDFLARE_IMAGE_MODEL,
+        steps=CLOUDFLARE_STEPS,
     )
 
     if not image_bytes:
