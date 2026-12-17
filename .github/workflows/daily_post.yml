@@ -2,7 +2,7 @@ name: Steem Multi-Account Posting Bot
 
 on:
   schedule:
-    # Runs every 20 minutes
+    # Runs every 6 minutes
     - cron: '*/6 * * * *'
   workflow_dispatch:
 
@@ -33,5 +33,7 @@ jobs:
       - name: Run Multi-Account Posting Bot
         env:
           THESTORYBOOK_POSTING_KEY: ${{ secrets.THESTORYBOOK_POSTING_KEY }}
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
+          IMGBB_API_KEY: ${{ secrets.IMGBB_API_KEY }}
           PYTHONUNBUFFERED: '1'
         run: python post_bot.py
