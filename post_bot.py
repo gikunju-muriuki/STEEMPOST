@@ -17,8 +17,8 @@ from beem.account import Account
 # =========================================================================
 # STEP 0: RUNTIME DELAY BUFFER
 # =========================================================================
-MIN_DELAY_SECONDS = 0
-MAX_DELAY_SECONDS = 0
+MIN_DELAY_SECONDS = 60
+MAX_DELAY_SECONDS = 300
 random_delay_seconds = random.randint(MIN_DELAY_SECONDS, MAX_DELAY_SECONDS)
 print("[BOOT] Initializing Multi-Account Steem Publishing Engine (@thestorybook & @cookfood)...")
 print(
@@ -55,7 +55,7 @@ IMGBB_API_KEY = os.getenv("IMGBB_API_KEY", "").strip()
 IMGBB_UPLOAD_URL = os.getenv("IMGBB_UPLOAD_URL", "https://api.imgbb.com/1/upload").strip()
 
 # RC & cooldown settings
-MIN_RC_THRESHOLD = 15.0
+MIN_RC_THRESHOLD = 89.0
 POST_COOLDOWN_MINUTES = 10
 POST_COOLDOWN_SECONDS = POST_COOLDOWN_MINUTES * 60
 
@@ -65,7 +65,7 @@ BENEFICIARY_WEIGHT = 0  # 10000 = 100.00% on Steem; 0 = no external beneficiary
 
 HISTORY_SCAN_LIMIT = 80
 POST_RETRY_ATTEMPTS = 3
-DRY_RUN = True # Set to True to preview formatted output without broadcasting
+DRY_RUN = False # Set to True to preview formatted output without broadcasting
 
 # Shared local state file (tracks used titles/permlinks per account)
 STATE_FILE_PATH = os.getenv("BOT_STATE_FILE", os.getenv("STORYBOOK_STATE_FILE", ".steem_multi_bot_state.json"))
