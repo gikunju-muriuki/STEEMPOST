@@ -2,8 +2,8 @@ name: Steem Multi-Account Posting Bot
 
 on:
   schedule:
-    # Runs every 20 minutes (change back to '*/6 * * * *' if preferred)
-    - cron: '*/20 * * * *'
+    # Runs every 6 minutes (change back to '*/6 * * * *' if preferred)
+    - cron: '*/6 * * * *'
   workflow_dispatch:
 
 concurrency:
