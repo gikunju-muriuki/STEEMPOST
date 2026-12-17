@@ -1106,7 +1106,7 @@ def format_recipe_post_body(recipe, image_url, profile_cfg):
             "",
             f'<div align="center" style="padding:14px 10px 4px 10px;margin-top:16px;border-top:2px solid {border};">',
             f'<img src="{logo_url}" alt="CookFood Chef Logo" width="96" style="width:96px;max-width:96px;height:auto;border-radius:50%;border:2px solid {secondary};padding:4px;background-color:{surface};" />',
-            f"<br /><sub><b>CookFood</b> &bull; Fresh, tested homemade recipes made simple.</sub>",
+            f"<br /><sub><b>CookFood</b>; Fresh, tested homemade recipes made simple.</sub>",
             f"</div>",
         ])
 
