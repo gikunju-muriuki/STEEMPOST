@@ -14,8 +14,8 @@ from beem.account import Account
 # =========================================================================
 # STEP 0: RUNTIME DELAY BUFFER
 # =========================================================================
-MIN_DELAY_SECONDS = 60
-MAX_DELAY_SECONDS = 180
+MIN_DELAY_SECONDS = 0
+MAX_DELAY_SECONDS = 0
 random_delay_seconds = random.randint(MIN_DELAY_SECONDS, MAX_DELAY_SECONDS)
 print("[BOOT] Initializing The Story Book Steem Bot...")
 print(
@@ -53,7 +53,7 @@ BENEFICIARY_WEIGHT = 0  # 10000 = 100.00% on Steem; 0 = no external beneficiary
 
 HISTORY_SCAN_LIMIT = 80  # Checks recent posts to avoid repeating stories
 POST_RETRY_ATTEMPTS = 3
-DRY_RUN = False  # Set to True to preview formatted output without broadcasting
+DRY_RUN = True  # Set to True to preview formatted output without broadcasting
 
 # Optional local state file (useful if running locally or with cached workspace files)
 STATE_FILE_PATH = os.getenv("STORYBOOK_STATE_FILE", ".storybook_used_posts.json")
