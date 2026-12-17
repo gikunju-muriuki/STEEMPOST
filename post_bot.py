@@ -29,6 +29,7 @@ time.sleep(random_delay_seconds)
 # =========================================================================
 # 1. CONFIGURATION & SCALABLE STORYBOOK PERSONA SYSTEM
 # =========================================================================
+# Primary account is @thestorybook. Add more accounts here as needed.
 ACCOUNTS = [
     "thestorybook",
 ]
@@ -38,11 +39,16 @@ IMAGE_URL = [
     "https://cdn.steemitimages.com/DQmSH9vqmMFTxBBJYt5Zx16f8RZnci6AcaFcqbT9Med3fpW/1000006257.jpg",
 ]
 
-# Custom Scene Generation & ImgBB Hosting settings (via env vars / GitHub Secrets)
+# Custom Story & Scene Generation + ImgBB Hosting settings (via env vars / GitHub Secrets)
 # Modes: "cloudflare" or "off"
+STORY_GEN_MODE = os.getenv("STORYBOOK_STORY_GEN_MODE", "cloudflare").strip().lower()
 IMAGE_GEN_MODE = os.getenv("STORYBOOK_IMAGE_GEN_MODE", "cloudflare").strip().lower()
+
 CLOUDFLARE_ACCOUNT_ID = os.getenv("CLOUDFLARE_ACCOUNT_ID", "").strip()
 CLOUDFLARE_API_TOKEN = os.getenv("CLOUDFLARE_API_TOKEN", "").strip()
+CLOUDFLARE_TEXT_MODEL = os.getenv(
+    "CLOUDFLARE_TEXT_MODEL", "@cf/meta/llama-3.1-8b-instruct"
+).strip()
 CLOUDFLARE_IMAGE_MODEL = os.getenv(
     "CLOUDFLARE_IMAGE_MODEL", "@cf/black-forest-labs/flux-1-schnell"
 ).strip()
@@ -57,19 +63,20 @@ TARGET_COMMUNITIES = [
 ]
 
 # Keep below 100.0 so normal RC fluctuations do not block publishing
-MIN_RC_THRESHOLD = 150.0
+MIN_RC_THRESHOLD = 90.0
 POST_COOLDOWN_MINUTES = 10
 POST_COOLDOWN_SECONDS = POST_COOLDOWN_MINUTES * 60
 
 # Leave BENEFICIARY_ACCOUNT as "" and BENEFICIARY_WEIGHT as 0 so 100% of author
 # rewards stay with @thestorybook.
 BENEFICIARY_ACCOUNT = ""
-BENEFICIARY_WEIGHT = 0
+BENEFICIARY_WEIGHT = 0  # 10000 = 100.00% on Steem; 0 = no external beneficiary
 
 HISTORY_SCAN_LIMIT = 80
 POST_RETRY_ATTEMPTS = 3
-DRY_RUN = False
+DRY_RUN = True  # Set to True to preview formatted output without broadcasting
 
+# Optional local state file (useful if running locally or with cached workspace files)
 STATE_FILE_PATH = os.getenv("STORYBOOK_STATE_FILE", ".storybook_used_posts.json")
 
 STEEM_NODES = [
@@ -85,6 +92,7 @@ APP_IDENTIFIERS = [
     "steemit/0.2",
 ]
 
+# Single primary persona for @thestorybook, structured so you can add more later.
 PERSONAS = {
     "storybook_narrator": {
         "display_name": "The Story Book",
@@ -97,6 +105,8 @@ PERSONAS = {
     },
 }
 
+# Map accounts to personas; any new account added to ACCOUNTS automatically
+# resolves cleanly to an available persona if not explicitly listed here.
 ACCOUNT_PERSONA_MAP = {
     "thestorybook": "storybook_narrator",
 }
@@ -789,6 +799,101 @@ POSTS_POOL = [
 ]
 
 
+def clean_story_text(text):
+    """Normalizes generated prose while removing hyphens/dashes and markdown artifacts."""
+    cleaned = str(text or "")
+    cleaned = re.sub(r"[\u2010-\u2015\u2212\-–—]+", " ", cleaned)
+    cleaned = re.sub(r"[*_`#]+", " ", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return cleaned
+
+
+def generate_cloudflare_story(
+    fallback_post,
+    account_id="",
+    api_token="",
+    model="@cf/meta/llama-3.1-8b-instruct",
+):
+    """Generates a fresh realistic short story via Cloudflare Workers AI, or falls back."""
+    if STORY_GEN_MODE == "off" or not account_id or not api_token:
+        return fallback_post
+
+    seed_theme = fallback_post.get("heading", "an everyday moment")
+    tag_choice = (fallback_post.get("tags") or ["stories"])[0]
+    endpoint = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{model}"
+
+    system_prompt = (
+        "You write realistic, grounded short stories for a Steem storytelling blog called The Story Book. "
+        "Write in natural everyday human English with contractions and authentic emotion. "
+        "Strict rules: NO hyphens or dashes anywhere, NO emojis, NO markdown asterisks or bullet lists, "
+        "and keep the story around 120 to 200 words. "
+        "Return ONLY valid JSON with three keys: heading, story, scene_prompt. "
+        "scene_prompt must describe a realistic visual scene for the story with no text or watermarks."
+    )
+    user_prompt = (
+        f"Write a new short story inspired by the everyday situation in '{seed_theme}'. "
+        f"Make the plot and details fresh and realistic."
+    )
+
+    payload = json.dumps({
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+        "max_tokens": 420,
+        "temperature": 0.85,
+    }).encode("utf-8")
+
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {api_token}",
+        "User-Agent": "TheStoryBookBot/1.0",
+    }
+
+    req = urllib.request.Request(endpoint, data=payload, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            raw = json.loads(resp.read().decode("utf-8"))
+            if raw.get("success") is False:
+                print(f"[STORY_GEN] Cloudflare text error: {raw.get('errors')}")
+                return fallback_post
+
+            result = raw.get("result") or {}
+            content = result.get("response") or ""
+            if isinstance(content, dict):
+                parsed = content
+            else:
+                text = str(content).strip()
+                start = text.find("{")
+                end = text.rfind("}")
+                if start == -1 or end == -1:
+                    print("[STORY_GEN] Could not find JSON in AI response; using pool story.")
+                    return fallback_post
+                parsed = json.loads(text[start : end + 1])
+
+            heading = clean_story_text(parsed.get("heading", ""))
+            story = clean_story_text(parsed.get("story", ""))
+            scene_prompt = str(parsed.get("scene_prompt", "")).strip()
+
+            if len(heading) >= 4 and len(story) >= 60:
+                print(f"[STORY_GEN] Generated fresh story via Cloudflare AI: '{heading}'")
+                return {
+                    "persona": fallback_post.get("persona", "storybook_narrator"),
+                    "heading": heading,
+                    "tags": [tag_choice],
+                    "story": story,
+                    "scene_prompt": scene_prompt or (
+                        f"Realistic everyday scene inspired by '{heading}', natural lighting, "
+                        f"calm mood, widescreen photography, no text, no watermark"
+                    ),
+                }
+            print("[STORY_GEN] AI story output was too short; using pool story.")
+    except Exception as err:
+        print(f"[STORY_GEN] Cloudflare story generation failed ({err}); using pool story.")
+
+    return fallback_post
+
+
 def build_scene_prompt(post_item):
     """Builds a visual prompt for stories that do not specify a custom scene_prompt."""
     if post_item.get("scene_prompt"):
@@ -1220,6 +1325,12 @@ if __name__ == "__main__":
                 pool_to_pick = persona_matches if persona_matches else unused_posts
 
                 selected_post = random.choice(pool_to_pick)
+                selected_post = generate_cloudflare_story(
+                    fallback_post=selected_post,
+                    account_id=CLOUDFLARE_ACCOUNT_ID,
+                    api_token=CLOUDFLARE_API_TOKEN,
+                    model=CLOUDFLARE_TEXT_MODEL,
+                )
                 post_title = selected_post["heading"]
                 print(
                     f"[POST] Selected: '{post_title}' "
