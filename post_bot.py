@@ -14,8 +14,8 @@ from beem.account import Account
 # =========================================================================
 # STEP 0: RUNTIME DELAY BUFFER
 # =========================================================================
-MIN_DELAY_SECONDS = 0
-MAX_DELAY_SECONDS = 0
+MIN_DELAY_SECONDS = 60
+MAX_DELAY_SECONDS = 180
 random_delay_seconds = random.randint(MIN_DELAY_SECONDS, MAX_DELAY_SECONDS)
 print("[BOOT] Initializing The Story Book Steem Bot...")
 print(
