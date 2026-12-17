@@ -7,6 +7,7 @@ import random
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 import uuid
 
@@ -16,8 +17,8 @@ from beem.account import Account
 # =========================================================================
 # STEP 0: RUNTIME DELAY BUFFER
 # =========================================================================
-MIN_DELAY_SECONDS = 0
-MAX_DELAY_SECONDS = 0
+MIN_DELAY_SECONDS = 60
+MAX_DELAY_SECONDS = 180
 random_delay_seconds = random.randint(MIN_DELAY_SECONDS, MAX_DELAY_SECONDS)
 print("[BOOT] Initializing Multi-Account Steem Publishing Engine (@thestorybook & @cookfood)...")
 print(
@@ -64,7 +65,7 @@ BENEFICIARY_WEIGHT = 0  # 10000 = 100.00% on Steem; 0 = no external beneficiary
 
 HISTORY_SCAN_LIMIT = 80
 POST_RETRY_ATTEMPTS = 3
-DRY_RUN = True  # Set to True to preview formatted output without broadcasting
+DRY_RUN = False  # Set to True to preview formatted output without broadcasting
 
 # Shared local state file (tracks used titles/permlinks per account)
 STATE_FILE_PATH = os.getenv("BOT_STATE_FILE", os.getenv("STORYBOOK_STATE_FILE", ".steem_multi_bot_state.json"))
@@ -887,18 +888,23 @@ def fetch_cloudflare_image_bytes(
 
 
 def upload_bytes_to_imgbb(image_bytes, api_key, upload_url=IMGBB_UPLOAD_URL):
-    """Uploads raw image bytes to ImgBB API v1 and returns the hosted image URL."""
+    """Uploads image bytes to ImgBB API v1 using base64 and returns the hosted image URL."""
     if not image_bytes or not api_key or not upload_url:
+        if not api_key:
+            print("[SCENE_UPLOAD] Missing IMGBB_API_KEY secret.")
         return None
 
+    # Cloudflare flux-1-schnell often returns PNG bytes even if headers vary;
+    # sending base64 string in multipart form avoids binary/content-type mismatches.
+    b64_image = base64.b64encode(image_bytes).decode("ascii")
     boundary = "----SteemBotImgBBBoundary7MA4YWxkTrZu0gW"
     body = (
         f"--{boundary}\r\n"
         f'Content-Disposition: form-data; name="key"\r\n\r\n{api_key}\r\n'
         f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="image"; filename="scene.jpg"\r\n'
-        f"Content-Type: image/jpeg\r\n\r\n"
-    ).encode("utf-8") + image_bytes + f"\r\n--{boundary}--\r\n".encode("utf-8")
+        f'Content-Disposition: form-data; name="image"\r\n\r\n{b64_image}\r\n'
+        f"--{boundary}--\r\n"
+    ).encode("utf-8")
 
     headers = {
         "Content-Type": f"multipart/form-data; boundary={boundary}",
@@ -916,6 +922,13 @@ def upload_bytes_to_imgbb(image_bytes, api_key, upload_url=IMGBB_UPLOAD_URL):
                     or ""
                 ).strip() or None
             print(f"[SCENE_UPLOAD] ImgBB returned unsuccessful payload: {payload}")
+    except urllib.error.HTTPError as http_err:
+        err_body = ""
+        try:
+            err_body = http_err.read().decode("utf-8", errors="replace")[:300]
+        except Exception:
+            pass
+        print(f"[SCENE_UPLOAD] ImgBB upload failed ({http_err}): {err_body}")
     except Exception as err:
         print(f"[SCENE_UPLOAD] ImgBB upload failed ({err}).")
     return None
