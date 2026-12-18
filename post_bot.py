@@ -31,7 +31,7 @@ time.sleep(random_delay_seconds)
 # 1. SHARED PLATFORM & CLOUDFLARE AI CONFIGURATION
 # =========================================================================
 ACCOUNTS = [
-    "cookfood",
+    "thestorybook",
 ]
 
 # Modes: "cloudflare" or "off"
@@ -1030,7 +1030,7 @@ def format_story_post_body(post_item, image_url, profile_cfg):
         f'<img src="{image_url}" alt="{alt_text}" '
         f'style="display:block;width:100%;max-width:680px;height:auto;border-radius:6px;'
         f'border-bottom:3px solid {accent};" />'
-        f"<br /><sub>Layout provided by [Steemit Enhancer hommage](https://chromewebstore.google.com/detail/empty-title/gepddagaajclednflogimfmpoejjkcnj) by ayogom</sub>",
+        f"<br /><sub>Layout provided by Steemit Enhancer hommage by ayogom</sub>",
         f"</div>",
     )
     story_text = post_item["story"].strip()
