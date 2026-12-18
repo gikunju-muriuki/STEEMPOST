@@ -17,8 +17,8 @@ from beem.account import Account
 # =========================================================================
 # STEP 0: RUNTIME DELAY BUFFER
 # =========================================================================
-MIN_DELAY_SECONDS = 60
-MAX_DELAY_SECONDS = 300
+MIN_DELAY_SECONDS = 0
+MAX_DELAY_SECONDS = 0
 random_delay_seconds = random.randint(MIN_DELAY_SECONDS, MAX_DELAY_SECONDS)
 print("[BOOT] Initializing Multi-Account Steem Publishing Engine (@thestorybook & @cookfood)...")
 print(
@@ -31,7 +31,6 @@ time.sleep(random_delay_seconds)
 # 1. SHARED PLATFORM & CLOUDFLARE AI CONFIGURATION
 # =========================================================================
 ACCOUNTS = [
-    "cookfood",
     "thestorybook",
 ]
 
@@ -55,7 +54,7 @@ IMGBB_API_KEY = os.getenv("IMGBB_API_KEY", "").strip()
 IMGBB_UPLOAD_URL = os.getenv("IMGBB_UPLOAD_URL", "https://api.imgbb.com/1/upload").strip()
 
 # RC & cooldown settings
-MIN_RC_THRESHOLD = 90.0
+MIN_RC_THRESHOLD = 0.0
 POST_COOLDOWN_MINUTES = 10
 POST_COOLDOWN_SECONDS = POST_COOLDOWN_MINUTES * 60
 
@@ -1019,22 +1018,69 @@ def resolve_post_image_url(post_item, fallback_image_url, content_type):
 # 7. DISTINCT PROFESSIONAL HTML/MARKDOWN FORMATTERS
 # =========================================================================
 def format_story_post_body(post_item, image_url, profile_cfg):
-    """Clean editorial layout for @thestorybook."""
+    """Editorial literary layout for @thestorybook with metadata, pacing, pull-quote, and attribution."""
     accent = profile_cfg.get("accent_color", "#16325B")
     surface = profile_cfg.get("surface_color", "#F7F9FC")
     border = profile_cfg.get("border_color", "#D6DFEC")
-    alt_text = profile_cfg.get("display_name", "The Story Book")
+    display_name = profile_cfg.get("display_name", "The Story Book")
 
-    cover_block = (
-        f'<div align="center" style="background-color:{surface};border:1px solid {border};'
-        f'border-radius:8px;padding:12px;margin:0 auto 20px auto;max-width:720px;">'
-        f'<img src="{image_url}" alt="{alt_text}" '
-        f'style="display:block;width:100%;max-width:680px;height:auto;border-radius:6px;'
-        f'border-bottom:3px solid {accent};" />'
+    raw_story = post_item["story"].strip()
+    tags = post_item.get("tags") or ["stories"]
+    genre_label = sanitize_tag(tags[0]).upper() or "STORY"
+
+    # Estimate reading time (~200 words per minute, minimum 1 min)
+    word_count = len(raw_story.split())
+    read_mins = max(1, round(word_count / 200))
+
+    # Split single-block stories into readable 2-sentence paragraphs
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", raw_story) if s.strip()]
+    paragraphs = []
+    for i in range(0, len(sentences), 2):
+        paragraphs.append(" ".join(sentences[i : i + 2]))
+
+    # Pull out the final reflective sentence as a highlight quote if the story has 4+ sentences
+    pull_quote = ""
+    if len(sentences) >= 4:
+        pull_quote = sentences[-1]
+        body_sentences = sentences[:-1]
+        paragraphs = [
+            " ".join(body_sentences[i : i + 2])
+            for i in range(0, len(body_sentences), 2)
+        ]
+
+    formatted_paragraphs = "\n\n".join(paragraphs)
+
+    parts = [
+        f'<div align="center" style="background-color:{surface};border:1px solid {border};border-radius:10px;padding:12px;margin:0 auto 16px auto;max-width:740px;">',
+        f'<img src="{image_url}" alt="{display_name}" style="display:block;width:100%;max-width:700px;height:auto;border-radius:8px;border-bottom:4px solid {accent};" />',
         f"</div>",
-    )
-    story_text = post_item["story"].strip()
-    return f"{cover_block}\n\n{story_text}"
+        "",
+        f'<div align="center" style="margin:0 auto 18px auto;">',
+        f'<sub><b>{genre_label}</b> &nbsp;|&nbsp; {read_mins} MIN READ</sub>',
+        f"</div>",
+        "",
+        "---",
+        "",
+        formatted_paragraphs,
+        "",
+    ]
+
+    if pull_quote:
+        parts.extend([
+            f'> *"{pull_quote}"*',
+            "",
+        ])
+
+    parts.extend([
+        "---",
+        "",
+        f'<div align="center" style="padding:14px 10px 4px 10px;margin-top:16px;border-top:2px solid {border};">',
+        f"<sub><b>{display_name}</b>; Quiet reflections & everyday human moments.</sub>",
+        f"<br /><sub>Layout provided by Steemit Enhancer hommage by ayogom</sub>",
+        f"</div>",
+    ])
+
+    return "\n".join(parts).strip()
 
 
 def format_recipe_post_body(recipe, image_url, profile_cfg):
