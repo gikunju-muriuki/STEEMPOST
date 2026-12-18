@@ -31,7 +31,6 @@ time.sleep(random_delay_seconds)
 # 1. SHARED PLATFORM & CLOUDFLARE AI CONFIGURATION
 # =========================================================================
 ACCOUNTS = [
-    "thestorybook",
     "cookfood",
 ]
 
@@ -55,7 +54,7 @@ IMGBB_API_KEY = os.getenv("IMGBB_API_KEY", "").strip()
 IMGBB_UPLOAD_URL = os.getenv("IMGBB_UPLOAD_URL", "https://api.imgbb.com/1/upload").strip()
 
 # RC & cooldown settings
-MIN_RC_THRESHOLD = 95.0
+MIN_RC_THRESHOLD = 90.0
 POST_COOLDOWN_MINUTES = 10
 POST_COOLDOWN_SECONDS = POST_COOLDOWN_MINUTES * 60
 
@@ -1031,7 +1030,8 @@ def format_story_post_body(post_item, image_url, profile_cfg):
         f'<img src="{image_url}" alt="{alt_text}" '
         f'style="display:block;width:100%;max-width:680px;height:auto;border-radius:6px;'
         f'border-bottom:3px solid {accent};" />'
-        f"</div>"
+        f"<br /><sub>Layout provided by [Steemit Enhancer hommage](https://chromewebstore.google.com/detail/empty-title/gepddagaajclednflogimfmpoejjkcnj) by ayogom</sub>",
+        f"</div>","
     )
     story_text = post_item["story"].strip()
     return f"{cover_block}\n\n{story_text}"
@@ -1107,6 +1107,7 @@ def format_recipe_post_body(recipe, image_url, profile_cfg):
             f'<div align="center" style="padding:14px 10px 4px 10px;margin-top:16px;border-top:2px solid {border};">',
             f'<img src="{logo_url}" alt="CookFood Chef Logo" width="96" style="width:96px;max-width:96px;height:auto;border-radius:50%;border:2px solid {secondary};padding:4px;background-color:{surface};" />',
             f"<br /><sub><b>CookFood</b>; Fresh, tested homemade recipes made simple.</sub>",
+            f"<br /><sub>Layout provided by [Steemit Enhancer hommage](https://chromewebstore.google.com/detail/empty-title/gepddagaajclednflogimfmpoejjkcnj) by ayogom</sub>",
             f"</div>",
         ])
 
