@@ -1031,7 +1031,7 @@ def format_story_post_body(post_item, image_url, profile_cfg):
         f'style="display:block;width:100%;max-width:680px;height:auto;border-radius:6px;'
         f'border-bottom:3px solid {accent};" />'
         f"<br /><sub>Layout provided by [Steemit Enhancer hommage](https://chromewebstore.google.com/detail/empty-title/gepddagaajclednflogimfmpoejjkcnj) by ayogom</sub>",
-        f"</div>","
+        f"</div>",
     )
     story_text = post_item["story"].strip()
     return f"{cover_block}\n\n{story_text}"
