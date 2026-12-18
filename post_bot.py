@@ -1019,7 +1019,7 @@ def resolve_post_image_url(post_item, fallback_image_url, content_type):
 # 7. DISTINCT PROFESSIONAL HTML/MARKDOWN FORMATTERS
 # =========================================================================
 def format_story_post_body(post_item, image_url, profile_cfg):
-    """Editorial literary layout for @thestorybook with metadata, pacing, pull-quote, and attribution."""
+    """Editorial literary layout for @thestorybook with metadata, pacing, and attribution."""
     accent = profile_cfg.get("accent_color", "#16325B")
     surface = profile_cfg.get("surface_color", "#F7F9FC")
     border = profile_cfg.get("border_color", "#D6DFEC")
@@ -1033,22 +1033,12 @@ def format_story_post_body(post_item, image_url, profile_cfg):
     word_count = len(raw_story.split())
     read_mins = max(1, round(word_count / 200))
 
-    # Split single-block stories into readable 2-sentence paragraphs
+    # Split story into readable 2-sentence paragraphs while keeping all sentences together
     sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", raw_story) if s.strip()]
-    paragraphs = []
-    for i in range(0, len(sentences), 2):
-        paragraphs.append(" ".join(sentences[i : i + 2]))
-
-    # Pull out the final reflective sentence as a highlight quote if the story has 4+ sentences
-    pull_quote = ""
-    if len(sentences) >= 4:
-        pull_quote = sentences[-1]
-        body_sentences = sentences[:-1]
-        paragraphs = [
-            " ".join(body_sentences[i : i + 2])
-            for i in range(0, len(body_sentences), 2)
-        ]
-
+    paragraphs = [
+        " ".join(sentences[i : i + 2])
+        for i in range(0, len(sentences), 2)
+    ]
     formatted_paragraphs = "\n\n".join(paragraphs)
 
     parts = [
@@ -1057,29 +1047,19 @@ def format_story_post_body(post_item, image_url, profile_cfg):
         f"</div>",
         "",
         f'<div align="center" style="margin:0 auto 18px auto;">',
-        f'<sub><b>{genre_label}</b> &nbsp;|&nbsp; {read_mins} MIN READ</sub>',
+        f'<sub><b>{genre_label}</b>  •  {read_mins} MIN READ</sub>',
         f"</div>",
         "",
         "---",
         "",
         formatted_paragraphs,
         "",
-    ]
-
-    if pull_quote:
-        parts.extend([
-            f'> *"{pull_quote}"*',
-            "",
-        ])
-
-    parts.extend([
         "---",
         "",
         f'<div align="center" style="padding:14px 10px 4px 10px;margin-top:16px;border-top:2px solid {border};">',
-        f"<sub><b>{display_name}</b>; Quiet reflections & everyday human moments.</sub>",
         f"<br /><sub>Layout provided by Steemit Enhancer hommage by ayogom</sub>",
         f"</div>",
-    ])
+    ]
 
     return "\n".join(parts).strip()
 
