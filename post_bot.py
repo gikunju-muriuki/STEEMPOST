@@ -17,8 +17,8 @@ from beem.account import Account
 # =========================================================================
 # STEP 0: RUNTIME DELAY BUFFER
 # =========================================================================
-MIN_DELAY_SECONDS = 0
-MAX_DELAY_SECONDS = 0
+MIN_DELAY_SECONDS = 60
+MAX_DELAY_SECONDS = 300
 random_delay_seconds = random.randint(MIN_DELAY_SECONDS, MAX_DELAY_SECONDS)
 print("[BOOT] Initializing Multi-Account Steem Publishing Engine (@thestorybook & @cookfood)...")
 print(
@@ -31,6 +31,7 @@ time.sleep(random_delay_seconds)
 # 1. SHARED PLATFORM & CLOUDFLARE AI CONFIGURATION
 # =========================================================================
 ACCOUNTS = [
+    "cookfood",
     "thestorybook",
 ]
 
@@ -1030,7 +1031,6 @@ def format_story_post_body(post_item, image_url, profile_cfg):
         f'<img src="{image_url}" alt="{alt_text}" '
         f'style="display:block;width:100%;max-width:680px;height:auto;border-radius:6px;'
         f'border-bottom:3px solid {accent};" />'
-        f"<br /><sub>Layout provided by Steemit Enhancer hommage by ayogom</sub>",
         f"</div>",
     )
     story_text = post_item["story"].strip()
@@ -1107,7 +1107,7 @@ def format_recipe_post_body(recipe, image_url, profile_cfg):
             f'<div align="center" style="padding:14px 10px 4px 10px;margin-top:16px;border-top:2px solid {border};">',
             f'<img src="{logo_url}" alt="CookFood Chef Logo" width="96" style="width:96px;max-width:96px;height:auto;border-radius:50%;border:2px solid {secondary};padding:4px;background-color:{surface};" />',
             f"<br /><sub><b>CookFood</b>; Fresh, tested homemade recipes made simple.</sub>",
-            f"<br /><sub>Layout provided by [Steemit Enhancer hommage](https://chromewebstore.google.com/detail/empty-title/gepddagaajclednflogimfmpoejjkcnj) by ayogom</sub>",
+            f"<br /><sub>Layout provided by Steemit Enhancer hommage by ayogom</sub>",
             f"</div>",
         ])
 
