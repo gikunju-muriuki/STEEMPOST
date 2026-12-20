@@ -96,9 +96,9 @@ BOT_PROFILES = {
         "border_color": "#D6DFEC",
         "permlink_style": "story_slug_hash",
         "target_communities": [
-            "hive-185836",
+            "hive-185836",  # WORLD OF XPILLAR
         ],
-        "tag_pool": ["stories", "fiction", "shortstory", "life"],
+        "tag_pool": ["stories", "fiction", "steemexclusive", "shortstory", "life"],
         "fallback_cover_images": [
             "https://cdn.steemitimages.com/DQmSH9vqmMFTxBBJYt5Zx16f8RZnci6AcaFcqbT9Med3fpW/1000006257.jpg",
         ],
@@ -116,7 +116,7 @@ BOT_PROFILES = {
         "target_communities": [
             "hive-185836",  # WORLD OF XPILLAR
         ],
-        "tag_pool": ["recipes", "cooking", "food", "steemitironchef"],
+        "tag_pool": ["recipes", "cooking", "food", "steemitironchef", "steemexclusive",],
         "fallback_cover_images": [
             "https://cdn.steemitimages.com/DQmVSUF7L69eQhwzvJq1xCH1UMtTqVRew8KjqWRYkbJUxMT/1000006299.jpg",
         ],
