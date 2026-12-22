@@ -116,7 +116,7 @@ BOT_PROFILES = {
         "target_communities": [
             "hive-185836",  # WORLD OF XPILLAR
         ],
-        "tag_pool": ["recipes", "cooking", "food", "steemitironchef", "steemexclusive",],
+        "tag_pool": ["recipes", "cooking", "food", "steemitironchef"],
         "fallback_cover_images": [
             "https://cdn.steemitimages.com/DQmVSUF7L69eQhwzvJq1xCH1UMtTqVRew8KjqWRYkbJUxMT/1000006299.jpg",
         ],
@@ -787,7 +787,7 @@ def generate_cloudflare_recipe(
                 return {
                     "persona": "cookfood_chef",
                     "heading": heading,
-                    "tags": [tag_choice, "cooking"],
+                    "tags": [tag_choice, "cooking", "steemexclusive"],
                     "intro": intro,
                     "prep_time": prep_time,
                     "cook_time": cook_time,
