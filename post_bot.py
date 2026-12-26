@@ -96,7 +96,7 @@ BOT_PROFILES = {
         "border_color": "#D6DFEC",
         "permlink_style": "story_slug_hash",
         "target_communities": [
-            "hive-185836",  # WORLD OF XPILLAR
+            "hive-183369",  # STEEM FOR LIFESTYLE
         ],
         "tag_pool": ["stories", "fiction", "steemexclusive", "shortstory", "life"],
         "fallback_cover_images": [
@@ -114,7 +114,7 @@ BOT_PROFILES = {
         "border_color": "#E6D5C3",
         "permlink_style": "recipe_slug_hash",
         "target_communities": [
-            "hive-185836",  # WORLD OF XPILLAR
+            "hive-183369",  # STEEM FOR LIFESTYLE
         ],
         "tag_pool": ["recipes", "cooking", "food", "steemitironchef"],
         "fallback_cover_images": [
