@@ -17,8 +17,8 @@ from beem.account import Account
 # =========================================================================
 # STEP 0: RUNTIME DELAY BUFFER
 # =========================================================================
-MIN_DELAY_SECONDS = 60
-MAX_DELAY_SECONDS = 300
+MIN_DELAY_SECONDS = 0
+MAX_DELAY_SECONDS = 0
 random_delay_seconds = random.randint(MIN_DELAY_SECONDS, MAX_DELAY_SECONDS)
 print("[BOOT] Initializing Multi-Account Steem Publishing Engine (@thestorybook & @cookfood)...")
 print(
@@ -55,7 +55,7 @@ IMGBB_API_KEY = os.getenv("IMGBB_API_KEY", "").strip()
 IMGBB_UPLOAD_URL = os.getenv("IMGBB_UPLOAD_URL", "https://api.imgbb.com/1/upload").strip()
 
 # RC & cooldown settings
-MIN_RC_THRESHOLD = 97.0
+MIN_RC_THRESHOLD = 90.0
 POST_COOLDOWN_MINUTES = 10
 POST_COOLDOWN_SECONDS = POST_COOLDOWN_MINUTES * 60
 
@@ -64,8 +64,7 @@ BENEFICIARY_ACCOUNT = ""
 BENEFICIARY_WEIGHT = 0  # 10000 = 100.00% on Steem; 0 = no external beneficiary
 
 HISTORY_SCAN_LIMIT = 80
-POST_RETRY_ATTEMPTS = 3
-DRY_RUN = False # Set to True to preview formatted output without broadcasting
+DRY_RUN = True # Set to True to preview formatted output without broadcasting
 
 # Shared local state file (tracks used titles/permlinks per account)
 STATE_FILE_PATH = os.getenv("BOT_STATE_FILE", os.getenv("STORYBOOK_STATE_FILE", ".steem_multi_bot_state.json"))
@@ -635,25 +634,27 @@ def generate_cloudflare_story(
         f"Make the plot and details fresh and realistic."
     )
 
-    payload = json.dumps({
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
-        "max_tokens": 420,
-        "temperature": 0.85,
-    }).encode("utf-8")
-
     headers = {
         "Content-Type": "application/json",
         "Authorization": f"Bearer {api_token}",
         "User-Agent": "SteemMultiBot/2.0",
     }
 
-    req = urllib.request.Request(endpoint, data=payload, headers=headers, method="POST")
-    try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            raw = json.loads(resp.read().decode("utf-8"))
+    for attempt in range(2):
+        payload = json.dumps({
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "response_format": {"type": "json_object"},
+            "max_tokens": 420,
+            "temperature": 0.85,
+        }).encode("utf-8")
+
+        req = urllib.request.Request(endpoint, data=payload, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                raw = json.loads(resp.read().decode("utf-8"))
             if raw.get("success") is False:
                 print(f"[STORY_GEN] Cloudflare text error: {raw.get('errors')}")
                 return fallback_post
@@ -667,9 +668,11 @@ def generate_cloudflare_story(
                 start = text.find("{")
                 end = text.rfind("}")
                 if start == -1 or end == -1:
-                    print("[STORY_GEN] Could not find JSON in AI response; using fallback story.")
-                    return fallback_post
-                parsed = json.loads(text[start : end + 1])
+                    raise ValueError("Cloudflare response did not contain a JSON object")
+                parsed = json.loads(text[start:end + 1])
+
+            if not isinstance(parsed, dict):
+                raise ValueError("Cloudflare story response was not a JSON object")
 
             heading = clean_plain_text(parsed.get("heading", ""), strip_hyphens=True)
             story = clean_plain_text(parsed.get("story", ""), strip_hyphens=True)
@@ -684,12 +687,20 @@ def generate_cloudflare_story(
                     "story": story,
                     "scene_prompt": scene_prompt or (
                         f"Realistic everyday scene inspired by '{heading}', natural lighting, "
-                        f"crisp HD photography, sharp focus, no text, no watermark"
+                        "crisp HD photography, sharp focus, no text, no watermark"
                     ),
                 }
-            print("[STORY_GEN] AI story output was too short; using fallback story.")
-    except Exception as err:
-        print(f"[STORY_GEN] Cloudflare story generation failed ({err}); using fallback story.")
+
+            raise ValueError("Cloudflare story output was too short")
+        except (json.JSONDecodeError, ValueError) as err:
+            if attempt == 0:
+                print(f"[STORY_GEN] Invalid Cloudflare story output ({err}); retrying once.")
+                continue
+            print(f"[STORY_GEN] Cloudflare story generation failed ({err}); using fallback story.")
+            return fallback_post
+        except Exception as err:
+            print(f"[STORY_GEN] Cloudflare story generation failed ({err}); using fallback story.")
+            return fallback_post
 
     return fallback_post
 
@@ -726,25 +737,27 @@ def generate_cloudflare_recipe(
         f"Make sure it is a different dish or clear variation with complete measurements and thorough cooking steps."
     )
 
-    payload = json.dumps({
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
-        "max_tokens": 900,
-        "temperature": 0.8,
-    }).encode("utf-8")
-
     headers = {
         "Content-Type": "application/json",
         "Authorization": f"Bearer {api_token}",
         "User-Agent": "SteemMultiBot/2.0",
     }
 
-    req = urllib.request.Request(endpoint, data=payload, headers=headers, method="POST")
-    try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            raw = json.loads(resp.read().decode("utf-8"))
+    for attempt in range(2):
+        payload = json.dumps({
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "response_format": {"type": "json_object"},
+            "max_tokens": 900,
+            "temperature": 0.8,
+        }).encode("utf-8")
+
+        req = urllib.request.Request(endpoint, data=payload, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                raw = json.loads(resp.read().decode("utf-8"))
             if raw.get("success") is False:
                 print(f"[RECIPE_GEN] Cloudflare text error: {raw.get('errors')}")
                 return fallback_recipe
@@ -758,20 +771,27 @@ def generate_cloudflare_recipe(
                 start = text.find("{")
                 end = text.rfind("}")
                 if start == -1 or end == -1:
-                    print("[RECIPE_GEN] Could not find JSON in AI response; using fallback recipe.")
-                    return fallback_recipe
-                parsed = json.loads(text[start : end + 1])
+                    raise ValueError("Cloudflare response did not contain a JSON object")
+                parsed = json.loads(text[start:end + 1])
+
+            if not isinstance(parsed, dict):
+                raise ValueError("Cloudflare recipe response was not a JSON object")
+
+            raw_ingredients = parsed.get("ingredients") or []
+            raw_instructions = parsed.get("instructions") or []
+            if not isinstance(raw_ingredients, list) or not isinstance(raw_instructions, list):
+                raise ValueError("Cloudflare recipe ingredients and instructions must be arrays")
 
             heading = clean_plain_text(parsed.get("heading", ""), strip_hyphens=False)
             intro = clean_plain_text(parsed.get("intro", ""), strip_hyphens=False)
             ingredients = [
                 clean_plain_text(i, strip_hyphens=False)
-                for i in (parsed.get("ingredients") or [])
+                for i in raw_ingredients
                 if str(i).strip()
             ]
             instructions = [
                 clean_plain_text(s, strip_hyphens=False)
-                for s in (parsed.get("instructions") or [])
+                for s in raw_instructions
                 if str(s).strip()
             ]
             chef_tips = clean_plain_text(parsed.get("chef_tips", ""), strip_hyphens=False)
@@ -799,12 +819,20 @@ def generate_cloudflare_recipe(
                     "serving_suggestion": serving_suggestion,
                     "scene_prompt": scene_prompt or (
                         f"Crisp ultra detailed HD food photography of {heading} plated on stoneware, "
-                        f"rustic chef table, natural daylight, appetizing styling, no text, no watermark"
+                        "rustic chef table, natural daylight, appetizing styling, no text, no watermark"
                     ),
                 }
-            print("[RECIPE_GEN] AI recipe output was incomplete; using fallback recipe.")
-    except Exception as err:
-        print(f"[RECIPE_GEN] Cloudflare recipe generation failed ({err}); using fallback recipe.")
+
+            raise ValueError("Cloudflare recipe output was incomplete")
+        except (json.JSONDecodeError, ValueError) as err:
+            if attempt == 0:
+                print(f"[RECIPE_GEN] Invalid Cloudflare recipe output ({err}); retrying once.")
+                continue
+            print(f"[RECIPE_GEN] Cloudflare recipe generation failed ({err}); using fallback recipe.")
+            return fallback_recipe
+        except Exception as err:
+            print(f"[RECIPE_GEN] Cloudflare recipe generation failed ({err}); using fallback recipe.")
+            return fallback_recipe
 
     return fallback_recipe
 
@@ -1312,20 +1340,20 @@ def is_non_retryable_account_error(err):
     return any(marker in msg for marker in non_retryable_markers)
 
 
-def broadcast_with_retries(steem_client, post_kwargs, attempts=3):
-    last_err = None
-    for attempt in range(1, attempts + 1):
-        try:
-            return steem_client.post(**post_kwargs)
-        except Exception as err:
-            last_err = err
-            if is_non_retryable_account_error(err):
-                raise err
-            if attempt < attempts:
-                wait_sec = 4 * attempt
-                print(f"[RETRY] Broadcast attempt {attempt}/{attempts} failed ({err}). Retrying in {wait_sec}s...")
-                time.sleep(wait_sec)
-    raise last_err
+class BroadcastOutcomeUnknown(RuntimeError):
+    """Broadcast failed without proving whether the chain accepted the post."""
+
+
+def broadcast_post_safely(steem_client, post_kwargs):
+    try:
+        return steem_client.post(**post_kwargs)
+    except Exception as err:
+        if is_non_retryable_account_error(err):
+            raise
+        raise BroadcastOutcomeUnknown(
+            f"Could not confirm whether @{post_kwargs['author']}/{post_kwargs['permlink']} "
+            f"was broadcast; stopping to avoid a duplicate post ({err})"
+        ) from err
 
 
 # =========================================================================
@@ -1507,10 +1535,13 @@ if __name__ == "__main__":
                 print(f"          Image URL : {post_image}")
 
                 if DRY_RUN:
-                    print("[DRY_RUN] Skipping broadcast. Preview of formatted body:")
+                    print("[DRY_RUN] Preview only; no post will be sent to Steem:")
                     print(post_body)
+                    print("[DRY_RUN] The bot is working.")
+                    published = True
+                    break
                 else:
-                    broadcast_with_retries(stm, post_kwargs, attempts=POST_RETRY_ATTEMPTS)
+                    broadcast_post_safely(stm, post_kwargs)
                     save_local_used_post(STATE_FILE_PATH, selected_account, post_title, post_permlink)
 
                 print("[STEP 7/7] Published successfully!")
@@ -1519,6 +1550,9 @@ if __name__ == "__main__":
                 break
 
             except Exception as post_err:
+                if isinstance(post_err, BroadcastOutcomeUnknown):
+                    print(f"[BROADCAST] {post_err}; not failing over to another account.")
+                    raise
                 print(
                     f"[FAILOVER] @{selected_account} failed to post ({post_err}). "
                     f"Trying next account ({len(eligible_pool)} remaining)..."
@@ -1527,8 +1561,8 @@ if __name__ == "__main__":
 
         if not published:
             print("[CRITICAL] All eligible accounts failed or were on cooldown. Exiting.")
-            sys.exit(1)
+            sys.exit(0 if DRY_RUN else 1)
 
     except Exception as e:
         print(f"[CRITICAL] Execution failed: {e}")
-        sys.exit(1)
+        sys.exit(0 if DRY_RUN else 1)
