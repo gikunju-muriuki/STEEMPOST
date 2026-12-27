@@ -31,7 +31,6 @@ time.sleep(random_delay_seconds)
 # 1. SHARED PLATFORM & CLOUDFLARE AI CONFIGURATION
 # =========================================================================
 ACCOUNTS = [
-    "thestorybook",
     "cookfood",
 ]
 
@@ -64,7 +63,7 @@ BENEFICIARY_ACCOUNT = ""
 BENEFICIARY_WEIGHT = 0  # 10000 = 100.00% on Steem; 0 = no external beneficiary
 
 HISTORY_SCAN_LIMIT = 80
-DRY_RUN = True # Set to True to preview formatted output without broadcasting
+DRY_RUN = False # Test Switch
 
 # Shared local state file (tracks used titles/permlinks per account)
 STATE_FILE_PATH = os.getenv("BOT_STATE_FILE", os.getenv("STORYBOOK_STATE_FILE", ".steem_multi_bot_state.json"))
