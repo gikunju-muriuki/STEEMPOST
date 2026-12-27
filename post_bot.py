@@ -17,8 +17,8 @@ from beem.account import Account
 # =========================================================================
 # STEP 0: RUNTIME DELAY BUFFER
 # =========================================================================
-MIN_DELAY_SECONDS = 0
-MAX_DELAY_SECONDS = 0
+MIN_DELAY_SECONDS = 20
+MAX_DELAY_SECONDS = 120
 random_delay_seconds = random.randint(MIN_DELAY_SECONDS, MAX_DELAY_SECONDS)
 print("[BOOT] Initializing Multi-Account Steem Publishing Engine (@thestorybook & @cookfood)...")
 print(
@@ -31,6 +31,7 @@ time.sleep(random_delay_seconds)
 # 1. SHARED PLATFORM & CLOUDFLARE AI CONFIGURATION
 # =========================================================================
 ACCOUNTS = [
+    "thestorybook",
     "cookfood",
 ]
 
@@ -54,7 +55,7 @@ IMGBB_API_KEY = os.getenv("IMGBB_API_KEY", "").strip()
 IMGBB_UPLOAD_URL = os.getenv("IMGBB_UPLOAD_URL", "https://api.imgbb.com/1/upload").strip()
 
 # RC & cooldown settings
-MIN_RC_THRESHOLD = 90.0
+MIN_RC_THRESHOLD = 97.0
 POST_COOLDOWN_MINUTES = 10
 POST_COOLDOWN_SECONDS = POST_COOLDOWN_MINUTES * 60
 
