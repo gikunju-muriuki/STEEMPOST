@@ -97,7 +97,7 @@ BOT_PROFILES = {
         "target_communities": [
             "hive-185836",  # WORLD OF XPILAR
         ],
-        "tag_pool": ["stories", "fiction", "steemexclusive", "thediarygame", "shortstory", "life"],
+        "tag_pool": ["stories", "fiction", "steemexclusive", "krsuccess", "shortstory", "life"],
         "fallback_cover_images": [
             "https://cdn.steemitimages.com/DQmSH9vqmMFTxBBJYt5Zx16f8RZnci6AcaFcqbT9Med3fpW/1000006257.jpg",
         ],
@@ -807,7 +807,7 @@ def generate_cloudflare_recipe(
                 return {
                     "persona": "cookfood_chef",
                     "heading": heading,
-                    "tags": [tag_choice, "cooking", "thediarygame", "steemexclusive"],
+                    "tags": [tag_choice, "cooking", "krsuccess", "steemexclusive"],
                     "intro": intro,
                     "prep_time": prep_time,
                     "cook_time": cook_time,
